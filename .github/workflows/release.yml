@@ -36,7 +36,9 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build release APK
-        run: gradle :app:assembleRelease
+        env:
+          MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
+        run: gradle :app:assembleRelease -PMICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
