@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -19,6 +20,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zqurmforge.core.EngineStatus
@@ -186,11 +189,17 @@ private fun QuickTile(label: String, icon: androidx.compose.ui.graphics.vector.I
 
 @Composable
 private fun VersionsScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var versions by remember { mutableStateOf<List<MinecraftVersion>>(emptyList()) }
     var latestRelease by remember { mutableStateOf("") }
     var latestSnapshot by remember { mutableStateOf("") }
+    var selectedId by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
+    var installing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var installMessage by remember { mutableStateOf("") }
+    var progress by remember { mutableFloatStateOf(0f) }
     var refreshKey by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(refreshKey) {
@@ -201,6 +210,7 @@ private fun VersionsScreen(modifier: Modifier = Modifier) {
             versions = manifest.versions
             latestRelease = manifest.latestRelease
             latestSnapshot = manifest.latestSnapshot
+            if (selectedId.isBlank()) selectedId = latestRelease
         } catch (exception: Exception) {
             error = exception.localizedMessage ?: "Could not load Minecraft versions."
         } finally {
@@ -208,56 +218,91 @@ private fun VersionsScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    Column(modifier.fillMaxSize().background(Bg).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val selectedVersion = versions.firstOrNull { it.id == selectedId }
+    Column(modifier.fillMaxSize().background(Bg).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Game versions", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
-        Text("Official Minecraft Java version manifest", color = Muted, fontSize = 13.sp)
+        Text("Select a Java Edition version to install", color = Muted, fontSize = 13.sp)
         if (loading) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Accent, trackColor = Panel)
             Text("Loading versions from Mojang…", color = Muted, fontSize = 12.sp)
         }
         error?.let { message ->
             Surface(color = Panel, shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Could not load versions", color = Color(0xFFFF8A8A), fontWeight = FontWeight.Bold)
-                    Text(message, color = Muted, fontSize = 12.sp)
-                }
+                Text(message, color = Color(0xFFFF8A8A), modifier = Modifier.padding(14.dp), fontSize = 12.sp)
             }
         }
         if (versions.isNotEmpty()) {
-            Surface(color = Panel, shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("LATEST RELEASE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text(latestRelease, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                    Text("Latest snapshot: $latestSnapshot", color = Cyan, fontSize = 12.sp)
+            Surface(color = Panel, shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("LATEST RELEASE  •  $latestRelease", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Latest snapshot: $latestSnapshot", color = Muted, fontSize = 11.sp)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("AVAILABLE VERSIONS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text("AVAILABLE VERSIONS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Spacer(Modifier.weight(1f))
-                Text("${versions.size} found", color = Muted, fontSize = 11.sp)
+                Text("${versions.size} found", color = Muted, fontSize = 10.sp)
             }
-            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(versions.take(60)) { version ->
-                    Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                items(versions.take(100), key = { it.id }) { version ->
+                    val isSelected = selectedId == version.id
+                    Surface(
+                        color = if (isSelected) Accent.copy(alpha = .22f) else Panel,
+                        shape = RoundedCornerShape(13.dp),
+                        modifier = Modifier.fillMaxWidth().clickable(enabled = !installing) { selectedId = version.id }
+                    ) {
+                        Row(Modifier.padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(version.id, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(version.id, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 Text(version.releaseTime.take(10), color = Muted, fontSize = 10.sp)
                             }
-                            Surface(color = if (version.type == "release") Accent.copy(alpha = .2f) else Color(0xFF3B2A19), shape = CircleShape) {
-                                Text(version.type.uppercase(), color = if (version.type == "release") Cyan else Color(0xFFFBBF24), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
+                            Text(version.type.uppercase(), color = if (version.type == "release") Cyan else Color(0xFFFBBF24), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            if (isSelected) {
+                                Spacer(Modifier.width(8.dp))
+                                Icon(Icons.Default.CheckCircle, null, tint = Cyan, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
                 }
             }
-            Text("Metadata only — game files are not downloaded or installed yet.", color = Muted, fontSize = 10.sp)
-        } else if (!loading && error == null) {
-            Text("No versions returned.", color = Muted)
+            if (installing) {
+                Text(installMessage, color = Cyan, fontSize = 11.sp)
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = Accent, trackColor = Panel)
+            }
+            Button(
+                onClick = {
+                    val version = selectedVersion ?: return@Button
+                    installing = true
+                    error = null
+                    progress = 0f
+                    installMessage = "Preparing ${version.id}…"
+                    scope.launch {
+                        try {
+                            val installed = MinecraftInstaller.install(context, version) { update ->
+                                progress = update.fraction
+                                installMessage = "${update.stage}: ${update.completed}/${update.total}"
+                            }
+                            installMessage = "${installed.versionId} files downloaded and SHA-1 checked."
+                        } catch (exception: Exception) {
+                            error = exception.localizedMessage ?: "Installation failed."
+                        } finally {
+                            installing = false
+                        }
+                    }
+                },
+                enabled = selectedVersion != null && !installing && !loading,
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(Icons.Default.Download, null)
+                Spacer(Modifier.width(8.dp))
+                Text(if (installing) "DOWNLOADING…" else "INSTALL ${selectedId}", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
         }
-        OutlinedButton(onClick = { refreshKey++ }, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { refreshKey++ }, enabled = !loading && !installing, modifier = Modifier.fillMaxWidth()) {
             Text("Refresh manifest")
         }
+        Text("Downloads official Mojang metadata, client JAR, allowed library artifacts and asset objects. Android native extraction and game launch still require engine integration.", color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
     }
 }
 
