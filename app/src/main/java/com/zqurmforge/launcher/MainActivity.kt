@@ -1,6 +1,7 @@
 package com.zqurmforge.launcher
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zqurmforge.core.EngineStatus
@@ -39,12 +41,42 @@ private val Muted = Color(0xFF9AA8BD)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleMicrosoftRedirect(intent)
         setContent { ZqurmForgeApp() }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleMicrosoftRedirect(intent)
+    }
+
+    private fun handleMicrosoftRedirect(intent: Intent?) {
+        val callback = intent?.data ?: return
+        if (callback.scheme != "com.zqurmforge.launcher" || callback.host != "oauth2redirect") return
+        lifecycleScope.launch {
+            AccountUiState.busy = true
+            AccountUiState.error = null
+            try {
+                AccountUiState.account = MicrosoftAuthRepository.completeSignIn(this@MainActivity, callback)
+            } catch (exception: Exception) {
+                AccountUiState.error = exception.localizedMessage ?: "Microsoft sign-in failed."
+            } finally {
+                AccountUiState.busy = false
+            }
+        }
+    }
+}
+
+private object AccountUiState {
+    var account by mutableStateOf<MinecraftAccount?>(null)
+    var busy by mutableStateOf(false)
+    var error by mutableStateOf<String?>(null)
 }
 
 @Composable
 private fun ZqurmForgeApp() {
+    val context = LocalContext.current
     var selected by remember { mutableStateOf("Home") }
     var ram by remember { mutableFloatStateOf(4f) }
     val engine = remember { LauncherEngine() }
@@ -85,7 +117,21 @@ private fun ZqurmForgeApp() {
             }
         ) { padding ->
             when (selected) {
-                "Home" -> HomeScreen(engine.status, Modifier.padding(padding))
+                "Home" -> HomeScreen(
+                    engine.status,
+                    Modifier.padding(padding),
+                    account = AccountUiState.account,
+                    authBusy = AccountUiState.busy,
+                    authError = AccountUiState.error,
+                    onSignIn = {
+                        try {
+                            val url = MicrosoftAuthRepository.authorizationUrl(context)
+                            context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                        } catch (exception: Exception) {
+                            AccountUiState.error = exception.localizedMessage ?: "Could not start Microsoft sign-in."
+                        }
+                    }
+                )
                 "Versions" -> VersionsScreen(Modifier.padding(padding))
                 "Mods" -> PlaceholderScreen("Mod Manager", "Fabric, Forge və modpack inteqrasiyası növbəti mərhələdə.", Modifier.padding(padding))
                 else -> SettingsScreen(ram, { ram = it }, Modifier.padding(padding))
@@ -95,7 +141,14 @@ private fun ZqurmForgeApp() {
 }
 
 @Composable
-private fun HomeScreen(status: EngineStatus, modifier: Modifier = Modifier) {
+private fun HomeScreen(
+    status: EngineStatus,
+    modifier: Modifier = Modifier,
+    account: MinecraftAccount?,
+    authBusy: Boolean,
+    authError: String?,
+    onSignIn: () -> Unit
+) {
     LazyColumn(
         modifier.fillMaxSize().background(Bg),
         contentPadding = PaddingValues(20.dp),
@@ -110,6 +163,20 @@ private fun HomeScreen(status: EngineStatus, modifier: Modifier = Modifier) {
                 Box(Modifier.size(42.dp).background(Panel, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.Person, null, tint = Color.White)
                 }
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("MICROSOFT ACCOUNT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text(account?.username ?: "Not connected", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                if (account == null) {
+                    Button(onClick = onSignIn, enabled = !authBusy, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (authBusy) "CONNECTING…" else "SIGN IN WITH MICROSOFT", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    }
+                } else {
+                    Text("Minecraft Java profile verified", color = Cyan, fontSize = 11.sp)
+                }
+                authError?.let { Text(it, color = Color(0xFFFF8A8A), fontSize = 11.sp) }
             }
         }
         item {
