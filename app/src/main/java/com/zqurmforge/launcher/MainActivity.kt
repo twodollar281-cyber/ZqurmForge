@@ -28,6 +28,7 @@ import com.zqurmforge.core.EngineStatus
 import com.zqurmforge.core.LauncherEngine
 import com.zqurmforge.core.MinecraftVersion
 import com.zqurmforge.core.MinecraftVersionRepository
+import com.zqurmforge.core.MinecraftInstaller
 
 private val Bg = Color(0xFF080D18)
 private val Panel = Color(0xFF101A2B)
