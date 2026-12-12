@@ -195,7 +195,7 @@ private fun HomeScreen(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("ENGINE", "Pojav-based", Modifier.weight(1f))
+                StatCard("ENGINE", "Amethyst pending", Modifier.weight(1f))
                 StatCard("CHANNEL", "Preview", Modifier.weight(1f))
             }
         }
