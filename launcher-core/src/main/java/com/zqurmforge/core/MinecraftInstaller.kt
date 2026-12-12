@@ -2,6 +2,9 @@ package com.zqurmforge.core
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -46,7 +49,7 @@ object MinecraftInstaller {
         val assetObjects = if (assetIndex != null) {
             val indexId = assetIndex.optString("id", version.id)
             val indexFile = File(root, "assets/indexes/$indexId.json")
-            download(assetIndex.getString("url"), indexFile)
+            download(assetIndex.getString("url"), indexFile, assetIndex.optString("sha1").ifBlank { null })
             val objects = JSONObject(indexFile.readText(Charsets.UTF_8)).optJSONObject("objects")
             objects ?: JSONObject()
         } else JSONObject()
@@ -66,6 +69,11 @@ object MinecraftInstaller {
             }
         }
 
+        metadata.optJSONObject("logging")?.optJSONObject("client")?.let { logging ->
+            val logFile = logging.getJSONObject("file")
+            tasks += Triple(logFile.getString("url"), File(root, "assets/log_configs/${logFile.getString("id")}"), logFile.optString("sha1").ifBlank { null })
+        }
+
         val assetBase = "https://resources.download.minecraft.net"
         val assetIterator = assetObjects.keys()
         while (assetIterator.hasNext()) {
@@ -76,12 +84,22 @@ object MinecraftInstaller {
         }
 
         val total = tasks.size
-        var completed = 0
-        onProgress(InstallProgress("Downloading Minecraft files", completed, total))
-        for ((url, destination, sha1) in tasks) {
-            download(url, destination, sha1)
-            completed++
-            onProgress(InstallProgress("Downloading Minecraft files", completed, total))
+        val completed = java.util.concurrent.atomic.AtomicInteger(0)
+        withContext(Dispatchers.Main) {
+            onProgress(InstallProgress("Downloading Minecraft files", 0, total))
+        }
+        for (batch in tasks.chunked(8)) {
+            coroutineScope {
+                batch.map { (url, destination, sha1) ->
+                    async(Dispatchers.IO) {
+                        download(url, destination, sha1)
+                        val done = completed.incrementAndGet()
+                        withContext(Dispatchers.Main) {
+                            onProgress(InstallProgress("Downloading Minecraft files", done, total))
+                        }
+                    }
+                }.awaitAll()
+            }
         }
 
         val indexId = assetIndex?.optString("id")?.takeIf { it.isNotBlank() } ?: ""
@@ -99,7 +117,9 @@ object MinecraftInstaller {
             val osMatches = os == null ||
                 (os.optString("name").let { it.isBlank() || it == osName }) &&
                 (os.optString("arch").let { it.isBlank() || runCatching { Regex(it).containsMatchIn(arch) }.getOrDefault(false) })
-            if (osMatches) allowed = rule.optString("action") == "allow"
+            val features = rule.optJSONObject("features")
+            val featuresMatch = features == null || features.keys().asSequence().all { !features.optBoolean(it, false) }
+            if (osMatches && featuresMatch) allowed = rule.optString("action") == "allow"
         }
         return allowed
     }
