@@ -418,6 +418,11 @@ private fun LocalProfileDialog(
     )
 }
 
+private fun isJokeVersion(id: String): Boolean {
+    val normalized = id.lowercase()
+    return normalized.contains("20w14") || normalized.contains("3d shareware") || normalized.contains("infinite") || normalized.contains("joke")
+}
+
 @Composable
 private fun VersionsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -459,6 +464,7 @@ private fun VersionsScreen(modifier: Modifier = Modifier) {
             "Snapshot" -> version.type == "snapshot"
             "Alpha" -> version.type == "old_alpha"
             "Beta" -> version.type == "old_beta"
+            "Joke" -> isJokeVersion(version.id)
             else -> true
         }
         matchesFilter && (search.isBlank() || version.id.contains(search.trim(), ignoreCase = true))
@@ -494,7 +500,7 @@ private fun VersionsScreen(modifier: Modifier = Modifier) {
             )
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("All", "Release", "Snapshot", "Alpha", "Beta").forEach { item ->
+            listOf("All", "Release", "Snapshot", "Alpha", "Beta", "Joke").forEach { item ->
                 FilterChip(
                     selected = filter == item,
                     onClick = { filter = item },
@@ -537,7 +543,7 @@ private fun VersionsScreen(modifier: Modifier = Modifier) {
                                 "old_alpha" -> Icons.Default.Archive
                                 "old_beta" -> Icons.Default.Science
                                 "snapshot" -> Icons.Default.AutoAwesome
-                                else -> Icons.Default.Cube
+                                else -> Icons.Default.ViewInAr
                             },
                             null,
                             tint = typeColor,
