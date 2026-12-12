@@ -1,0 +1,42 @@
+name: Amethyst Engine Compatibility Check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-amethyst:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Amethyst with submodules
+        uses: actions/checkout@v4
+        with:
+          repository: AngelAuraMC/Amethyst-Android
+          ref: v3_openjdk
+          path: amethyst
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Build upstream Android launcher
+        working-directory: amethyst
+        run: |
+          chmod +x gradlew
+          ./gradlew :app_pojavlauncher:assembleDebug
+
+      - name: Upload upstream compatibility APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: amethyst-upstream-compatibility-apk
+          path: amethyst/app_pojavlauncher/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
