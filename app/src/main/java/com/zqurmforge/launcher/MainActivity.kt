@@ -23,10 +23,10 @@ import androidx.compose.ui.unit.sp
 import com.zqurmforge.core.EngineStatus
 import com.zqurmforge.core.LauncherEngine
 
-private val Bg = Color(0xFF090D16)
-private val Panel = Color(0xFF121A2A)
-private val Accent = Color(0xFF8B5CF6)
-private val Cyan = Color(0xFF22D3EE)
+private val Bg = Color(0xFF080D18)
+private val Panel = Color(0xFF101A2B)
+private val Accent = Color(0xFF398BFF)
+private val Cyan = Color(0xFF71B7FF)
 private val Muted = Color(0xFF9AA8BD)
 
 class MainActivity : ComponentActivity() {
@@ -97,8 +97,8 @@ private fun HomeScreen(status: EngineStatus, modifier: Modifier = Modifier) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("ZQURM", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                    Text("FORGE YOUR WORLD", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text("ZQURM FORGE", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Text("JAVA EDITION LAUNCHER", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 }
                 Box(Modifier.size(42.dp).background(Panel, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.Person, null, tint = Color.White)
@@ -108,7 +108,7 @@ private fun HomeScreen(status: EngineStatus, modifier: Modifier = Modifier) {
         item {
             Box(
                 Modifier.fillMaxWidth().height(205.dp)
-                    .background(Brush.linearGradient(listOf(Color(0xFF31205D), Color(0xFF142B43), Color(0xFF101827))), RoundedCornerShape(26.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF163E70), Color(0xFF102B4B), Color(0xFF111B2C))), RoundedCornerShape(26.dp))
                     .padding(22.dp)
             ) {
                 Column(Modifier.align(Alignment.BottomStart)) {
