@@ -5,10 +5,10 @@ An Android launcher project for Minecraft: Java Edition.
 ## Current stage
 This repository contains the ZqurmForge Android shell, a dark Compose UI, settings scaffolding, a launcher-engine boundary, and GitHub Actions APK builds.
 
-**Important:** The current starter APK is a UI/build foundation. It does not yet contain the Pojav/Amethyst game runtime, Microsoft sign-in, or Minecraft downloading. Those require integrating the upstream engine and its native/JRE assets in a later stage.
+**Important:** The current APK is still a UI/build foundation, not a playable launcher. The Amethyst/Pojav-derived runtime, Microsoft/Xbox authentication, Minecraft downloads, Java runtimes, native libraries and game launch pipeline are not yet integrated. See [the integration plan](docs/ENGINE_INTEGRATION.md) for the verified status and implementation milestones.
 
 ## Engine direction
-The original PojavLauncher repository is archived. ZqurmForge is designed to integrate the maintained Pojav-derived successor, [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android), subject to its license and upstream build requirements.
+The selected engine candidate is [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android), a maintained Pojav-derived Android/iOS Java launcher. Its upstream source documents Microsoft/Xbox/Minecraft account authentication and game runtime capabilities. ZqurmForge will keep its own UI and branding while integrating a pinned upstream runtime, subject to LGPL-3.0 and dependency license obligations.
 
 ## Build
 GitHub Actions builds a debug APK on pushes and manual runs:
