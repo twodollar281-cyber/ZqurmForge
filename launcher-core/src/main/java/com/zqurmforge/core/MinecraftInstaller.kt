@@ -1,0 +1,151 @@
+package com.zqurmforge.core
+
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+
+data class InstallProgress(
+    val stage: String,
+    val completed: Int,
+    val total: Int
+) {
+    val fraction: Float get() = if (total == 0) 0f else completed.toFloat() / total
+}
+
+data class InstalledMinecraft(
+    val versionId: String,
+    val directory: File,
+    val clientJar: File,
+    val metadataFile: File,
+    val assetIndexId: String
+)
+
+object MinecraftInstaller {
+    suspend fun install(
+        context: Context,
+        version: MinecraftVersion,
+        onProgress: (InstallProgress) -> Unit = {}
+    ): InstalledMinecraft = withContext(Dispatchers.IO) {
+        val root = File(context.filesDir, "minecraft").apply { mkdirs() }
+        val versionDir = File(root, "versions/${version.id}").apply { mkdirs() }
+        val metadataFile = File(versionDir, "${version.id}.json")
+        download(version.url, metadataFile)
+
+        val metadata = JSONObject(metadataFile.readText(Charsets.UTF_8))
+        val downloads = metadata.getJSONObject("downloads")
+        val client = downloads.getJSONObject("client")
+        val clientJar = File(versionDir, "${version.id}.jar")
+
+        val libraries = metadata.optJSONArray("libraries")
+        val assetIndex = metadata.optJSONObject("assetIndex")
+        val assetObjects = if (assetIndex != null) {
+            val indexId = assetIndex.optString("id", version.id)
+            val indexFile = File(root, "assets/indexes/$indexId.json")
+            download(assetIndex.getString("url"), indexFile)
+            val objects = JSONObject(indexFile.readText(Charsets.UTF_8)).optJSONObject("objects")
+            objects ?: JSONObject()
+        } else JSONObject()
+
+        val tasks = mutableListOf<Triple<String, File, String?>>()
+        tasks += Triple(client.getString("url"), clientJar, client.optString("sha1").ifBlank { null })
+
+        if (libraries != null) {
+            for (i in 0 until libraries.length()) {
+                val library = libraries.getJSONObject(i)
+                if (!isAllowed(library.optJSONArray("rules"))) continue
+                val artifact = library.optJSONObject("downloads")?.optJSONObject("artifact") ?: continue
+                val relativePath = artifact.optString("path")
+                if (relativePath.isBlank() || relativePath.split('/').any { it == ".." }) continue
+                val destination = File(root, "libraries/$relativePath")
+                tasks += Triple(artifact.getString("url"), destination, artifact.optString("sha1").ifBlank { null })
+            }
+        }
+
+        val assetBase = "https://resources.download.minecraft.net"
+        val assetIterator = assetObjects.keys()
+        while (assetIterator.hasNext()) {
+            val asset = assetObjects.getJSONObject(assetIterator.next())
+            val hash = asset.getString("hash")
+            if (hash.length < 2) continue
+            tasks += Triple("$assetBase/${hash.substring(0, 2)}/$hash", File(root, "assets/objects/${hash.substring(0, 2)}/$hash"), hash)
+        }
+
+        val total = tasks.size
+        var completed = 0
+        onProgress(InstallProgress("Downloading Minecraft files", completed, total))
+        for ((url, destination, sha1) in tasks) {
+            download(url, destination, sha1)
+            completed++
+            onProgress(InstallProgress("Downloading Minecraft files", completed, total))
+        }
+
+        val indexId = assetIndex?.optString("id")?.takeIf { it.isNotBlank() } ?: ""
+        InstalledMinecraft(version.id, root, clientJar, metadataFile, indexId)
+    }
+
+    private fun isAllowed(rules: org.json.JSONArray?): Boolean {
+        if (rules == null || rules.length() == 0) return true
+        var allowed = false
+        val osName = "linux"
+        val arch = System.getProperty("os.arch").orEmpty()
+        for (i in 0 until rules.length()) {
+            val rule = rules.getJSONObject(i)
+            val os = rule.optJSONObject("os")
+            val osMatches = os == null ||
+                (os.optString("name").let { it.isBlank() || it == osName }) &&
+                (os.optString("arch").let { it.isBlank() || runCatching { Regex(it).containsMatchIn(arch) }.getOrDefault(false) })
+            if (osMatches) allowed = rule.optString("action") == "allow"
+        }
+        return allowed
+    }
+
+    private fun download(url: String, destination: File, expectedSha1: String? = null) {
+        destination.parentFile?.mkdirs()
+        if (destination.isFile && (expectedSha1 == null || sha1(destination) == expectedSha1)) return
+        val temporary = File(destination.parentFile, destination.name + ".part")
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 20_000
+            readTimeout = 60_000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "ZqurmForge/0.1.0")
+        }
+        try {
+            if (connection.responseCode !in 200..299) {
+                throw IllegalStateException("Download failed (HTTP ${connection.responseCode}): $url")
+            }
+            connection.inputStream.use { input ->
+                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            if (expectedSha1 != null && sha1(temporary) != expectedSha1) {
+                temporary.delete()
+                throw IllegalStateException("SHA-1 verification failed: ${destination.name}")
+            }
+            if (destination.exists()) destination.delete()
+            if (!temporary.renameTo(destination)) {
+                temporary.copyTo(destination, overwrite = true)
+                temporary.delete()
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun sha1(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-1")
+        file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+}
