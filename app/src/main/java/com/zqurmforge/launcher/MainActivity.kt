@@ -18,10 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zqurmforge.core.EngineStatus
 import com.zqurmforge.core.LauncherEngine
+import com.zqurmforge.core.MinecraftVersion
+import com.zqurmforge.core.MinecraftVersionRepository
 
 private val Bg = Color(0xFF080D18)
 private val Panel = Color(0xFF101A2B)
@@ -183,19 +186,77 @@ private fun QuickTile(label: String, icon: androidx.compose.ui.graphics.vector.I
 
 @Composable
 private fun VersionsScreen(modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().background(Bg).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    var versions by remember { mutableStateOf<List<MinecraftVersion>>(emptyList()) }
+    var latestRelease by remember { mutableStateOf("") }
+    var latestSnapshot by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(refreshKey) {
+        loading = true
+        error = null
+        try {
+            val manifest = MinecraftVersionRepository.fetchManifest()
+            versions = manifest.versions
+            latestRelease = manifest.latestRelease
+            latestSnapshot = manifest.latestSnapshot
+        } catch (exception: Exception) {
+            error = exception.localizedMessage ?: "Could not load Minecraft versions."
+        } finally {
+            loading = false
+        }
+    }
+
+    Column(modifier.fillMaxSize().background(Bg).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Game versions", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
-        Text("Manage installed Minecraft Java profiles.", color = Muted, fontSize = 13.sp)
-        Surface(color = Panel, shape = RoundedCornerShape(18.dp)) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Extension, null, tint = Cyan)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Version manager", color = Color.White, fontWeight = FontWeight.Bold)
-                    Text("Version manifest integration pending", color = Muted, fontSize = 11.sp)
+        Text("Official Minecraft Java version manifest", color = Muted, fontSize = 13.sp)
+        if (loading) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Accent, trackColor = Panel)
+            Text("Loading versions from Mojang…", color = Muted, fontSize = 12.sp)
+        }
+        error?.let { message ->
+            Surface(color = Panel, shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Could not load versions", color = Color(0xFFFF8A8A), fontWeight = FontWeight.Bold)
+                    Text(message, color = Muted, fontSize = 12.sp)
                 }
-                AssistChip(onClick = {}, label = { Text("Soon") })
             }
+        }
+        if (versions.isNotEmpty()) {
+            Surface(color = Panel, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("LATEST RELEASE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(latestRelease, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                    Text("Latest snapshot: $latestSnapshot", color = Cyan, fontSize = 12.sp)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("AVAILABLE VERSIONS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Spacer(Modifier.weight(1f))
+                Text("${versions.size} found", color = Muted, fontSize = 11.sp)
+            }
+            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(versions.take(60)) { version ->
+                    Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(version.id, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(version.releaseTime.take(10), color = Muted, fontSize = 10.sp)
+                            }
+                            Surface(color = if (version.type == "release") Accent.copy(alpha = .2f) else Color(0xFF3B2A19), shape = CircleShape) {
+                                Text(version.type.uppercase(), color = if (version.type == "release") Cyan else Color(0xFFFBBF24), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
+                            }
+                        }
+                    }
+                }
+            }
+            Text("Metadata only — game files are not downloaded or installed yet.", color = Muted, fontSize = 10.sp)
+        } else if (!loading && error == null) {
+            Text("No versions returned.", color = Muted)
+        }
+        OutlinedButton(onClick = { refreshKey++ }, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
+            Text("Refresh manifest")
         }
     }
 }
