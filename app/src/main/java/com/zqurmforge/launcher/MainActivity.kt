@@ -345,12 +345,9 @@ private fun HomeScreen(
         item {
             Text("BUILT FOR THE WAY YOU PLAY", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                MiniFeature(Icons.Default.History, "CLASSIC
-VERSIONS", Modifier.weight(1f))
-                MiniFeature(Icons.Default.Extension, "MOD
-SUPPORT", Modifier.weight(1f))
-                MiniFeature(Icons.Default.Tune, "FINE
-CONTROL", Modifier.weight(1f))
+                MiniFeature(Icons.Default.History, "CLASSIC\nVERSIONS", Modifier.weight(1f))
+                MiniFeature(Icons.Default.Extension, "MOD\nSUPPORT", Modifier.weight(1f))
+                MiniFeature(Icons.Default.Tune, "FINE\nCONTROL", Modifier.weight(1f))
             }
         }
         item { Text("ZqurmForge is an independent, unofficial launcher.", color = Muted.copy(alpha = .65f), fontSize = 9.sp) }
