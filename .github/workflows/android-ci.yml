@@ -34,7 +34,9 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build debug APK
-        run: gradle :app:assembleDebug
+        env:
+          MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
+        run: gradle :app:assembleDebug -PMICROSOFT_CLIENT_ID="$MICROSOFT_CLIENT_ID"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
