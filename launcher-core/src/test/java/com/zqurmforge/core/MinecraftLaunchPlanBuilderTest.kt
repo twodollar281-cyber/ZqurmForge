@@ -21,14 +21,14 @@ class MinecraftLaunchPlanBuilderTest {
                   "id":"test",
                   "mainClass":"net.minecraft.client.main.Main",
                   "javaVersion":{"majorVersion":17},
-                  "minecraftArguments":"--legacy ${auth_player_name}",
+                  "minecraftArguments":"--legacy ${'$'}{auth_player_name}",
                   "arguments":{
                     "game":[
-                      "--username","${auth_player_name}",
-                      {"rules":[{"action":"allow","features":{"has_custom_resolution":true}}],"value":["--width","${resolution_width}"]},
+                      "--username","${'$'}{auth_player_name}",
+                      {"rules":[{"action":"allow","features":{"has_custom_resolution":true}}],"value":["--width","${'$'}{resolution_width}"]},
                       {"rules":[{"action":"allow","features":{"is_demo_user":true}}],"value":"--demo-only"}
                     ],
-                    "jvm":["-Duser.home=${game_directory}","-cp","${classpath}"]
+                    "jvm":["-Duser.home=${'$'}{game_directory}","-cp","${'$'}{classpath}"]
                   }
                 }
                 """.trimIndent()
@@ -58,7 +58,7 @@ class MinecraftLaunchPlanBuilderTest {
                 JSONObject()
                     .put("id", "old")
                     .put("mainClass", "net.minecraft.client.main.Main")
-                    .put("minecraftArguments", "--username ${auth_player_name} --gameDir ${game_directory}")
+                    .put("minecraftArguments", "--username ${'$'}{auth_player_name} --gameDir ${'$'}{game_directory}")
                     .toString()
             )
 
