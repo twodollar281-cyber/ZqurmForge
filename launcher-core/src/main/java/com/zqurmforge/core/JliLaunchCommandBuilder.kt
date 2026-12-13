@@ -1,5 +1,7 @@
 package com.zqurmforge.core
 
+import java.io.File
+
 /**
  * Builds the argument vector passed directly to the Android OpenJDK JLI entrypoint.
  * No shell is involved, so spaces in paths and player data remain single arguments.
