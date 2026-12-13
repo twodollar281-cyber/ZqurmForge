@@ -158,16 +158,15 @@ Java_com_zqurmforge_launcher_NativeGameSurface_nativePollTouchEvent(JNIEnv *env,
     return result;
 }
 
-JNIEXPORT jlong JNICALL
-Java_com_zqurmforge_launcher_NativeGameSurface_nativeGetSurfacePointer(
+JNIEXPORT jboolean JNICALL
+Java_com_zqurmforge_launcher_NativeGameSurface_nativeHasSurface(
     JNIEnv *env, jclass clazz) {
     (void) env;
     (void) clazz;
     ANativeWindow *window = zqurm_surface_acquire();
-    if (window == NULL) return 0;
-    jlong pointer = (jlong) (intptr_t) window;
+    if (window == NULL) return JNI_FALSE;
     ANativeWindow_release(window);
-    return pointer;
+    return JNI_TRUE;
 }
 
 JNIEXPORT jintArray JNICALL
