@@ -1,11 +1,9 @@
 package com.zqurmforge.launcher
 
 import android.content.Context
-import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
-import android.view.View
 
 /**
  * Owns the Android game surface and forwards raw touch events to ZqurmForge's
@@ -48,14 +46,15 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
             }
             return true
         }
+
         val index = event.actionIndex.coerceIn(0, event.pointerCount - 1)
-        val pointerId = event.getPointerId(index)
         when (action) {
             MotionEvent.ACTION_DOWN,
             MotionEvent.ACTION_POINTER_DOWN,
-            MotionEvent.ACTION_MOVE,
             MotionEvent.ACTION_MOVE -> {
-                for (pointer in 0 until event.pointerCount) {
+                val first = if (action == MotionEvent.ACTION_MOVE) 0 else index
+                val last = if (action == MotionEvent.ACTION_MOVE) event.pointerCount else index + 1
+                for (pointer in first until last) {
                     NativeGameSurface.nativeQueueTouch(
                         action,
                         event.getPointerId(pointer),
@@ -71,7 +70,7 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
             MotionEvent.ACTION_CANCEL -> {
                 NativeGameSurface.nativeQueueTouch(
                     action,
-                    pointerId,
+                    event.getPointerId(index),
                     event.getX(index),
                     event.getY(index),
                     event.eventTime
@@ -81,5 +80,4 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
         }
         return true
     }
-
 }
