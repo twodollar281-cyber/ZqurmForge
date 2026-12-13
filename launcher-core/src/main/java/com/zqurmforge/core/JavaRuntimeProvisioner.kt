@@ -127,6 +127,7 @@ object JavaRuntimeProvisioner {
             InstalledJavaRuntime(majorVersion, arch, destination, java)
         } catch (error: Throwable) {
             extraction.deleteRecursively()
+            destination.deleteRecursively()
             throw error
         } finally {
             archive.delete()
