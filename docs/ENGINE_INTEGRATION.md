@@ -39,7 +39,7 @@ Upstream Pojav/Amethyst code is a technical reference only unless specific compo
 
 ## Runtime binary source
 
-Java runtime archives are downloaded on demand from the AngelAuraMC Android OpenJDK build releases: https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases. ZqurmForge does not bundle another launcher's APK or UI. Runtime archives are validated against their embedded Java release and architecture metadata; the installer validates the embedded Java version/architecture and checks the pinned SHA-256 digest before extraction.
+Java runtime archives are downloaded on demand from the AngelAuraMC Android OpenJDK build releases: https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases. ZqurmForge does not bundle another launcher's APK or UI. Runtime archives are checked against their embedded Java version and architecture, then verified against a pinned SHA-256 digest before extraction.
 
 ## Launch contract
 
