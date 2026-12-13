@@ -33,10 +33,15 @@ Upstream Pojav/Amethyst code is a technical reference only unless specific compo
 - [ ] Verify Java runtime download/extraction on physical ARM64 and x86 Android devices.
 - [ ] ABI-correct native library set. Mojang's standard Linux native classifiers are not Android ARM64 binaries; they must not be loaded as if they were.
 - [ ] Android ABI-correct native library set and relocation/patching, including JNI dependencies. The ZIP staging helper must only receive Android-built binaries; Mojang Linux classifier archives are not Android natives.
-- [ ] LWJGL/GLFW Android surface and EGL/OpenGL renderer bridge.
-- [ ] Touch controls, keyboard/gamepad input and audio bridge.
-- [ ] Wire the JLI runner to the Android game surface lifecycle and validate runtime library loading on physical ARM64 hardware.
+- [x] ZqurmForge-owned Android Surface/ANativeWindow lifecycle, EGL ES 3 context creation, render-thread ownership and frame presentation host (graphics infrastructure only; not yet a Minecraft renderer).
+- [x] Android keyboard and multi-pointer touch event queues with reusable JNI polling buffers.
+- [x] Android-to-GLFW key/character/cursor/mouse translation and a native callback-address dispatch boundary for a patched LWJGL GLFW backend.
+- [ ] Integrate the patched LWJGL GLFW Java/native implementation so it registers its callback addresses, creates a GLFW window on the owned EGL context, and polls events from the game render thread.
+- [ ] Integrate an Android-compatible OpenGL compatibility layer for Minecraft's desktop OpenGL expectations; EGL ES 3 alone does not provide desktop OpenGL.
+- [ ] Integrate OpenAL/audio output, clipboard, gamepad support and on-screen touch controls.
+- [ ] Wire the JLI runner to the completed LWJGL/GLFW renderer and Android game surface lifecycle; validate runtime library loading on physical ARM64 hardware.
 - [ ] Complete runtime stdout/stderr capture, crash reporting, lifecycle cancellation and exit-code presentation in the UI.
+- [ ] Run app unit tests and emulator instrumentation tests for EGL, Surface and native input queues; test code is present but not yet verified by a completed CI run.
 - [ ] First vanilla world launch verified on a physical ARM64 Android device.
 - [ ] Fabric/Forge/NeoForge loader installation and regression tests.
 - [ ] Device-specific FPS, 1% lows, frame-time, thermal and memory benchmarks.
