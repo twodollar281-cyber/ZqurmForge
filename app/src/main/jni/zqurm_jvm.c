@@ -32,7 +32,7 @@ static char *from_jstring(JNIEnv *env, jstring value) {
 JNIEXPORT jint JNICALL
 Java_com_zqurmforge_core_NativeJvmBridge_launch(
     JNIEnv *env, jclass clazz, jstring java_home_value,
-    jstring native_dir_value, jobjectArray args_array) {
+    jstring game_dir_value, jstring native_dir_value, jobjectArray args_array) {
     (void) clazz;
     if (java_home_value == NULL || args_array == NULL) {
         LOGE("javaHome or arguments are null");
@@ -40,16 +40,17 @@ Java_com_zqurmforge_core_NativeJvmBridge_launch(
     }
 
     char *java_home = from_jstring(env, java_home_value);
+    char *game_dir = from_jstring(env, game_dir_value);
     char *native_dir = from_jstring(env, native_dir_value);
-    if (java_home == NULL) {
-        free(native_dir);
+    if (java_home == NULL || game_dir == NULL) {
+        free(java_home); free(game_dir); free(native_dir);
         return -101;
     }
 
     const jsize count = (*env)->GetArrayLength(env, args_array);
     char **argv = (char **) calloc((size_t) count + 2, sizeof(char *));
     if (argv == NULL) {
-        free(java_home); free(native_dir);
+        free(java_home); free(game_dir); free(native_dir);
         return -102;
     }
 
@@ -63,7 +64,7 @@ Java_com_zqurmforge_core_NativeJvmBridge_launch(
         if (argv[i + 1] == NULL) {
             LOGE("Could not convert JVM argument %d", (int) i);
             for (jsize k = 0; k <= i; k++) free(argv[k]);
-            free(argv); free(java_home); free(native_dir);
+            free(argv); free(java_home); free(game_dir); free(native_dir);
             return -103;
         }
     }
@@ -95,6 +96,8 @@ Java_com_zqurmforge_core_NativeJvmBridge_launch(
              old_path != NULL ? old_path : "");
     setenv("JAVA_HOME", java_home, 1);
     setenv("JRE_HOME", java_home, 1);
+    setenv("HOME", game_dir, 1);
+    setenv("TMPDIR", game_dir, 1);
     setenv("PATH", path_value, 1);
     setenv("LD_LIBRARY_PATH", lib_path, 1);
     if (native_dir != NULL) setenv("JAVA_LIBRARY_PATH", native_dir, 1);
@@ -114,7 +117,7 @@ Java_com_zqurmforge_core_NativeJvmBridge_launch(
     if (handle == NULL) {
         LOGE("Unable to load libjli: %s", dlerror());
         for (int i = 0; i < argc; i++) free(argv[i]);
-        free(argv); free(java_home); free(native_dir);
+        free(argv); free(java_home); free(game_dir); free(native_dir);
         return -104;
     }
 
@@ -123,7 +126,7 @@ Java_com_zqurmforge_core_NativeJvmBridge_launch(
         LOGE("libjli does not export JLI_Launch: %s", dlerror());
         dlclose(handle);
         for (int i = 0; i < argc; i++) free(argv[i]);
-        free(argv); free(java_home); free(native_dir);
+        free(argv); free(java_home); free(game_dir); free(native_dir);
         return -105;
     }
 
@@ -169,6 +172,6 @@ Java_com_zqurmforge_core_NativeJvmBridge_launch(
 
     dlclose(handle);
     for (int i = 0; i < argc; i++) free(argv[i]);
-    free(argv); free(java_home); free(native_dir);
+    free(argv); free(java_home); free(game_dir); free(native_dir);
     return result;
 }
