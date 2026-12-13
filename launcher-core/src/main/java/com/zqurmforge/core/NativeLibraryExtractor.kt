@@ -32,7 +32,8 @@ object NativeLibraryExtractor {
             ZipInputStream(archive.inputStream().buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
-                    val relative = safeEntry(entry.name) ?: run {
+                    val relative = safeEntry(entry.name)
+                    if (relative == null) {
                         zip.closeEntry()
                         continue
                     }
