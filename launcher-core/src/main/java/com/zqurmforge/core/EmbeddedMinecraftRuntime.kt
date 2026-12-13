@@ -32,10 +32,10 @@ interface EmbeddedMinecraftRuntime {
 /** Safe default until the Android JVM + native graphics/input stack is integrated. */
 class RuntimeNotIntegrated : EmbeddedMinecraftRuntime {
     override fun check(javaMajorVersion: Int) = RuntimeCheck(
-        availability = RuntimeAvailability.NOT_INSTALLED,
+        availability = RuntimeAvailability.MISSING_RENDERER,
         javaMajorVersion = javaMajorVersion,
         deviceAbi = android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),
-        message = "The embedded Java VM, ABI-matched native libraries and renderer bridge are not integrated yet."
+        message = "The Android LWJGL/GLFW renderer, Android-native library bridge, input/audio surface and in-app JVM launch adapter are not integrated yet."
     )
 
     override suspend fun launch(plan: MinecraftLaunchPlan, profile: LocalLaunchProfile) =
