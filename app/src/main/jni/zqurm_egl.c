@@ -3,6 +3,8 @@
 #include <android/native_window_jni.h>
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
+#include <stdio.h>
+#include <string.h>
 #include <pthread.h>
 
 #define EGL_LOG_TAG "ZqurmForge-EGL"
@@ -135,6 +137,20 @@ Java_com_zqurmforge_launcher_NativeEglBridge_nativeClear(JNIEnv *env, jclass cla
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
     pthread_mutex_unlock(&egl_mutex);
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_zqurmforge_launcher_NativeEglBridge_nativeGetRendererInfo(JNIEnv *env, jclass clazz) {
+    (void) clazz;
+    const GLubyte *vendor = glGetString(GL_VENDOR);
+    const GLubyte *renderer = glGetString(GL_RENDERER);
+    const GLubyte *version = glGetString(GL_VERSION);
+    char info[1024];
+    snprintf(info, sizeof(info), "Vendor: %s\\nRenderer: %s\\nOpenGL: %s",
+             vendor != NULL ? (const char *) vendor : "unknown",
+             renderer != NULL ? (const char *) renderer : "unknown",
+             version != NULL ? (const char *) version : "unknown");
+    return (*env)->NewStringUTF(env, info);
 }
 
 JNIEXPORT void JNICALL
