@@ -14,8 +14,7 @@ import java.net.URL
  */
 object MinecraftVersionMetadataResolver {
     suspend fun resolve(gameRoot: File, requested: MinecraftVersion): JSONObject = withContext(Dispatchers.IO) {
-        val manifest = MinecraftVersionRepository.fetchManifest()
-        val byId = manifest.versions.associateBy { it.id }
+        var byId: Map<String, MinecraftVersion>? = null
         val chain = mutableListOf<Pair<String, JSONObject>>()
         val visited = mutableSetOf<String>()
         var currentId = requested.id
@@ -25,8 +24,10 @@ object MinecraftVersionMetadataResolver {
             require(visited.add(currentId)) { "Circular Minecraft version inheritance at $currentId." }
             val file = File(gameRoot, "versions/$currentId/$currentId.json")
             val raw = if (currentId == requested.id || !file.isFile) {
-                val url = currentUrl ?: byId[currentId]?.url
-                    ?: throw IllegalStateException("Cannot find Mojang metadata for inherited version $currentId.")
+                val url = currentUrl ?: run {
+                    if (byId == null) byId = MinecraftVersionRepository.fetchManifest().versions.associateBy { it.id }
+                    byId?.get(currentId)?.url
+                } ?: throw IllegalStateException("Cannot find Mojang metadata for inherited version $currentId.")
                 download(url, file)
                 JSONObject(file.readText(Charsets.UTF_8))
             } else {
@@ -35,7 +36,7 @@ object MinecraftVersionMetadataResolver {
             chain += currentId to raw
             val parentId = raw.optString("inheritsFrom").takeIf { it.isNotBlank() } ?: return@withContext merge(chain)
             currentId = parentId
-            currentUrl = byId[parentId]?.url
+            currentUrl = null
         }
         throw IllegalStateException("Minecraft version inheritance exceeds 16 levels.")
     }
