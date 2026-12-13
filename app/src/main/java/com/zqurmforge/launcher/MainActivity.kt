@@ -124,9 +124,9 @@ private fun ZqurmForgeApp() {
                                 val check = RuntimeNotIntegrated().check(plan.javaMajorVersion)
                                 showJavaInstallAction = installedJava == null
                                 runtimeNotice = if (installedJava == null) {
-                                    "Selected: $versionId\nJava \${plan.javaMajorVersion} is required but is not installed. You can download the Android runtime now.\n\nClasspath entries: \${plan.classPath.size}\nMissing dependencies: \${plan.missingLibraries.size}"
+                                    "Selected: $versionId\nJava ${plan.javaMajorVersion} is required but is not installed. You can download the Android runtime now.\n\nClasspath entries: ${plan.classPath.size}\nMissing dependencies: ${plan.missingLibraries.size}"
                                 } else {
-                                    "Selected: $versionId\nJava \${plan.javaMajorVersion}: installed (\${installedJava.architecture})\nClasspath entries: \${plan.classPath.size}\nMissing dependencies: \${plan.missingLibraries.size}\nUnresolved arguments: \${plan.unresolvedPlaceholders.size}\n\n\${check.message}"
+                                    "Selected: $versionId\nJava ${plan.javaMajorVersion}: installed (${installedJava.architecture})\nClasspath entries: ${plan.classPath.size}\nMissing dependencies: ${plan.missingLibraries.size}\nUnresolved arguments: ${plan.unresolvedPlaceholders.size}\n\n${check.message}"
                                 }
                             }.onFailure { exception ->
                                 runtimeNotice = exception.localizedMessage ?: "Could not prepare Minecraft launch."
@@ -160,7 +160,7 @@ private fun ZqurmForgeApp() {
                                             runtimeNotice = progress.stage
                                         }
                                         showJavaInstallAction = false
-                                        runtimeNotice = "Java \${installed.majorVersion} installed for \${installed.architecture}.\n\nMinecraft still cannot start: the Android renderer, native bridge, input/audio surface and in-app JVM adapter remain to be integrated."
+                                        runtimeNotice = "Java ${installed.majorVersion} installed for ${installed.architecture}.\n\nMinecraft still cannot start: the Android renderer, native bridge, input/audio surface and in-app JVM adapter remain to be integrated."
                                     } catch (exception: Exception) {
                                         runtimeNotice = exception.localizedMessage ?: "Java runtime installation failed."
                                     } finally {
