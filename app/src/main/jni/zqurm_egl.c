@@ -92,6 +92,8 @@ Java_com_zqurmforge_launcher_NativeEglBridge_nativeCreate(
         pthread_mutex_unlock(&egl_mutex);
         return -8;
     }
+    /* Release the context from the UI thread; the game thread makes it current. */
+    eglMakeCurrent(zq_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     pthread_mutex_unlock(&egl_mutex);
     return 0;
 }
@@ -125,10 +127,14 @@ JNIEXPORT void JNICALL
 Java_com_zqurmforge_launcher_NativeEglBridge_nativeClear(JNIEnv *env, jclass clazz, jfloat r, jfloat g, jfloat b, jfloat a) {
     (void) env;
     (void) clazz;
-    glViewport(0, 0, zq_window != NULL ? ANativeWindow_getWidth(zq_window) : 0,
-               zq_window != NULL ? ANativeWindow_getHeight(zq_window) : 0);
-    glClearColor(r, g, b, a);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    pthread_mutex_lock(&egl_mutex);
+    if (zq_context != EGL_NO_CONTEXT) {
+        glViewport(0, 0, zq_window != NULL ? ANativeWindow_getWidth(zq_window) : 0,
+                   zq_window != NULL ? ANativeWindow_getHeight(zq_window) : 0);
+        glClearColor(r, g, b, a);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    }
+    pthread_mutex_unlock(&egl_mutex);
 }
 
 JNIEXPORT void JNICALL
