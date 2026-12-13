@@ -61,11 +61,27 @@ object MinecraftInstaller {
             for (i in 0 until libraries.length()) {
                 val library = libraries.getJSONObject(i)
                 if (!isAllowed(library.optJSONArray("rules"))) continue
-                val artifact = library.optJSONObject("downloads")?.optJSONObject("artifact") ?: continue
-                val relativePath = artifact.optString("path")
-                if (relativePath.isBlank() || relativePath.split('/').any { it == ".." }) continue
-                val destination = File(root, "libraries/$relativePath")
-                tasks += Triple(artifact.getString("url"), destination, artifact.optString("sha1").ifBlank { null })
+                val downloads = library.optJSONObject("downloads") ?: continue
+                downloads.optJSONObject("artifact")?.let { artifact ->
+                    val relativePath = artifact.optString("path")
+                    if (relativePath.isNotBlank() && relativePath.split('/').none { it == ".." }) {
+                        val destination = File(root, "libraries/$relativePath")
+                        tasks += Triple(artifact.getString("url"), destination, artifact.optString("sha1").ifBlank { null })
+                    }
+                }
+                // Native classifier archives are downloaded separately from the Java classpath.
+                // Android ARM devices still need ABI-specific patching before these can be loaded.
+                val nativeKey = library.optJSONObject("natives")?.optString("linux")
+                    ?.replace("\${arch}", if (System.getProperty("os.arch").contains("64")) "64" else "32")
+                if (!nativeKey.isNullOrBlank()) {
+                    downloads.optJSONObject("classifiers")?.optJSONObject(nativeKey)?.let { native ->
+                        val relativePath = native.optString("path")
+                        if (relativePath.isNotBlank() && relativePath.split('/').none { it == ".." }) {
+                            val destination = File(root, "libraries/$relativePath")
+                            tasks += Triple(native.getString("url"), destination, native.optString("sha1").ifBlank { null })
+                        }
+                    }
+                }
             }
         }
 
@@ -106,23 +122,8 @@ object MinecraftInstaller {
         InstalledMinecraft(version.id, root, clientJar, metadataFile, indexId)
     }
 
-    private fun isAllowed(rules: org.json.JSONArray?): Boolean {
-        if (rules == null || rules.length() == 0) return true
-        var allowed = false
-        val osName = "linux"
-        val arch = System.getProperty("os.arch").orEmpty()
-        for (i in 0 until rules.length()) {
-            val rule = rules.getJSONObject(i)
-            val os = rule.optJSONObject("os")
-            val osMatches = os == null ||
-                (os.optString("name").let { it.isBlank() || it == osName }) &&
-                (os.optString("arch").let { it.isBlank() || runCatching { Regex(it).containsMatchIn(arch) }.getOrDefault(false) })
-            val features = rule.optJSONObject("features")
-            val featuresMatch = features == null || features.keys().asSequence().all { !features.optBoolean(it, false) }
-            if (osMatches && featuresMatch) allowed = rule.optString("action") == "allow"
-        }
-        return allowed
-    }
+    private fun isAllowed(rules: org.json.JSONArray?): Boolean =
+        MojangRules.isAllowed(rules, "linux", System.getProperty("os.arch").orEmpty().lowercase())
 
     private fun download(url: String, destination: File, expectedSha1: String? = null) {
         destination.parentFile?.mkdirs()

@@ -29,6 +29,7 @@ import com.zqurmforge.core.DevicePerformanceAdvisor
 import com.zqurmforge.core.ModPreflightAnalyzer
 import com.zqurmforge.core.ModPreflightReport
 import com.zqurmforge.core.ModIssueSeverity
+import com.zqurmforge.core.InstalledVersionStore
 import com.zqurmforge.core.MinecraftInstaller
 import com.zqurmforge.core.MinecraftVersion
 import com.zqurmforge.core.MinecraftVersionRepository
@@ -413,7 +414,7 @@ internal fun ForgeVersionsScreen(modifier: Modifier = Modifier) {
     var versions by remember { mutableStateOf<List<MinecraftVersion>>(emptyList()) }
     var latestRelease by remember { mutableStateOf("") }
     var latestSnapshot by remember { mutableStateOf("") }
-    var selectedId by remember { mutableStateOf("") }
+    var selectedId by remember { mutableStateOf(InstalledVersionStore.selected(context)) }
     var loading by remember { mutableStateOf(true) }
     var installing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -563,7 +564,7 @@ internal fun ForgeVersionsScreen(modifier: Modifier = Modifier) {
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(15.dp))
                         .background(if (selected) ForgePalette.lime.copy(alpha = .12f) else ForgePalette.surface)
-                        .clickable(enabled = !installing) { selectedId = version.id }
+                        .clickable(enabled = !installing) { selectedId = version.id; InstalledVersionStore.select(context, version.id) }
                         .padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -588,8 +589,12 @@ internal fun ForgeVersionsScreen(modifier: Modifier = Modifier) {
                         fontWeight = FontWeight.Black,
                         letterSpacing = .65.sp
                     )
+                    if (InstalledVersionStore.isInstalled(context, version.id)) {
+                        Spacer(Modifier.width(7.dp))
+                        ForgePill("INSTALLED", ForgePalette.jade)
+                    }
                     if (selected) {
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(7.dp))
                         Icon(Icons.Default.CheckCircle, null, tint = ForgePalette.lime, modifier = Modifier.size(17.dp))
                     }
                 }
@@ -619,6 +624,8 @@ internal fun ForgeVersionsScreen(modifier: Modifier = Modifier) {
                 Button(
                     onClick = {
                         val version = selectedVersion ?: return@Button
+                        selectedId = version.id
+                        InstalledVersionStore.select(context, version.id)
                         installing = true
                         error = null
                         progress = 0f
@@ -649,7 +656,7 @@ internal fun ForgeVersionsScreen(modifier: Modifier = Modifier) {
                 ) {
                     Icon(Icons.Default.Download, null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text(if (installing) "…" else "INSTALL", fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    Text(if (installing) "…" else if (selectedVersion?.let { InstalledVersionStore.isInstalled(context, it.id) } == true) "REINSTALL" else "INSTALL", fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
             }
             if (installing) {

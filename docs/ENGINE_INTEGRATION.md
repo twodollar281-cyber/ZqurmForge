@@ -2,37 +2,43 @@
 
 ## Product boundary
 
-ZqurmForge is a standalone Android Minecraft Java launcher. Its own Android application ID, MainActivity, Compose UI, version catalogue, installer, account store, mods directory, settings, and game directory remain authoritative. Pressing PLAY must never open another launcher's Activity or require the user to operate a second launcher.
+ZqurmForge is an independent Android Minecraft Java launcher. Its own application ID, MainActivity, Compose UI, version catalogue, installer, local profile, mods directory, game directory and launch controls remain authoritative. PLAY must never open PojavLauncher, Amethyst or another launcher's Activity/UI.
 
-## Runtime integration boundary
+Upstream Pojav/Amethyst code is a technical reference only unless specific components are deliberately adapted with license notices and source obligations preserved. Amethyst itself is an Android application with application-scoped initialization, storage, preferences, JNI, renderer, input and activity dependencies; it is not a drop-in runtime library.
 
-Minecraft Java on Android needs more than downloading the Mojang client JAR. A compatible embedded runtime must provide an Android-compatible Java VM, ABI-specific native libraries, a window/input/audio bridge, an OpenGL renderer, and a launch orchestrator. Those components must be hosted behind a ZqurmForge-owned adapter API and receive the selected version/profile/game directory directly.
+## Implemented foundations
 
-Pojav/Amethyst source may be studied or selectively adapted as an implementation reference under its applicable licenses. The upstream launcher application, its launcher Activity, version browser, account UI, and storage bootstrap are not the ZqurmForge product and must not be overlaid or launched as a second UI.
+- [x] Standalone Android app and Compose UI.
+- [x] Mojang version manifest browser.
+- [x] ZqurmForge-private game directory under `files/minecraft`.
+- [x] Downloads of client JAR, standard library artifacts, asset index/assets, logging config and native classifier archives when present.
+- [x] SHA-1 validation where Mojang metadata supplies a hash.
+- [x] Persisted selected version and installed-version detection.
+- [x] Version Vault installed markers and selected-version persistence.
+- [x] Metadata-driven launch-plan builder for classpath entries, main class, Java major version, modern/legacy game arguments, JVM arguments and native archive discovery.
+- [x] Mojang OS/architecture/feature rule evaluator.
+- [x] ZqurmForge-owned `EmbeddedMinecraftRuntime` interface. The default implementation explicitly reports unavailable and never launches an external app.
+- [x] PLAY validates the selected installation and prepares a launch plan, then reports the precise missing runtime status.
+- [x] Standalone CI build; no Amethyst application overlay.
 
-## Current implementation status
+## Not yet implemented — required before Minecraft can launch
 
-- [x] Standalone ZqurmForge Android application and Compose UI.
-- [x] Mojang version manifest catalogue in ZqurmForge.
-- [x] ZqurmForge-owned version download directory: `files/minecraft`.
-- [x] Download of version metadata, client JAR, allowed library artifacts, asset index and asset objects with SHA-1 checks where provided.
-- [x] ZqurmForge-owned local display profile and mods directory.
-- [x] Device capability advisor and offline mod archive preflight scanner.
-- [x] CI builds the standalone `:app:assembleDebug` application; it does not check out or overlay an upstream launcher app.
-- [x] PLAY no longer opens Amethyst/Pojav or any external launcher.
-- [ ] Android-compatible Java runtime provisioning inside the standalone app.
-- [ ] ABI-specific native library extraction and linking.
-- [ ] Renderer/window/input/audio integration hosted by ZqurmForge.
-- [ ] Version metadata normalization and game-directory layout compatible with the embedded runtime.
-- [ ] Direct launch adapter from selected ZqurmForge version/profile to the embedded runtime.
-- [ ] First vanilla world launch verified on a physical Android device.
-- [ ] Fabric/Forge/NeoForge installation and compatibility regression testing.
-- [ ] Device-specific FPS, frame-time, thermal and memory benchmarks.
+- [ ] Inherited-version metadata resolution and complete modern/legacy launch metadata normalization.
+- [ ] Provisioning and extraction of Android-compatible Java 8/17/21 runtimes for each supported ABI.
+- [ ] ABI-correct native library set. Mojang's standard Linux native classifiers are not Android ARM64 binaries; they must not be loaded as if they were.
+- [ ] Native library relocation/patching and extraction, including JNI dependencies.
+- [ ] LWJGL/GLFW Android surface and EGL/OpenGL renderer bridge.
+- [ ] Touch controls, keyboard/gamepad input and audio bridge.
+- [ ] Runtime process/JNI bootstrap and lifecycle handling hosted by ZqurmForge.
+- [ ] Complete game/JVM argument substitution, logging, crash reporting and exit-code handling.
+- [ ] First vanilla world launch verified on a physical ARM64 Android device.
+- [ ] Fabric/Forge/NeoForge loader installation and regression tests.
+- [ ] Device-specific FPS, 1% lows, frame-time, thermal and memory benchmarks.
 
 ## Launch contract
 
-The future runtime adapter must accept an explicit launch request containing the selected installed version, game directory, player identity/authentication result, Java runtime requirement, JVM/game arguments, classpath, native library directory, and renderer configuration. It must return structured progress, process state, exit code and crash-log location to ZqurmForge. It must not hand control to another launcher Activity.
+The adapter accepts a launch plan and player profile, initializes the correct embedded Java runtime, resolves Android-native libraries and renderer, creates the game surface, launches the selected Minecraft main class, and reports progress, process state, exit code and crash-log path back to ZqurmForge. It must not start another launcher's Activity or depend on its user-facing UI.
 
-## Honest performance and compatibility policy
+## Performance and compatibility
 
-No universal FPS superiority or zero-crash guarantee is made. Performance and mod stability require device-specific tests. The preflight scanner is advisory and does not prove arbitrary mod compatibility. Do not label a runtime launch-ready until a vanilla world has launched on physical Android hardware.
+No universal FPS superiority or zero-crash guarantee is claimed. Performance depends on the device SoC/GPU/driver, renderer, thermals, Minecraft version and mods. Mod preflight is advisory, not proof of compatibility. A runtime must not be labelled launch-ready until a vanilla world has been launched and tested on physical Android hardware.
