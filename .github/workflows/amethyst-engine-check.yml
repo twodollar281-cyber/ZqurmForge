@@ -1,6 +1,9 @@
 name: Amethyst Engine Compatibility Check
 
 on:
+  push:
+    branches: [ "main", "engine/**" ]
+  pull_request:
   workflow_dispatch:
 
 permissions:
