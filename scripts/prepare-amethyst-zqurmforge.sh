@@ -21,7 +21,7 @@ package com.zqurmforge.launcher
 
 /** Public native OAuth client identifier; intentionally no client secret is embedded. */
 object BuildConfig {
-    const val MICROSOFT_CLIENT_ID = "${MICROSOFT_CLIENT_ID:-}"
+    const val MICROSOFT_CLIENT_ID = ""
 }
 KOTLIN
 
