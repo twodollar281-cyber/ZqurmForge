@@ -145,7 +145,9 @@ object JavaRuntimeProvisioner {
                         downloaded += count
                         require(downloaded <= 128L * 1024L * 1024L) { "Java runtime archive exceeds the safety limit." }
                         output.write(buffer, 0, count)
-                        onProgress(JavaRuntimeInstallProgress("Downloading Java runtime", downloaded, total))
+                        if (downloaded == total || downloaded % (1024L * 1024L) < buffer.size) {
+                            onProgress(JavaRuntimeInstallProgress("Downloading Java runtime", downloaded, total))
+                        }
                     }
                 }
             }
