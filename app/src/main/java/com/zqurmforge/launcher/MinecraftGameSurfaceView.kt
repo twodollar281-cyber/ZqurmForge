@@ -1,6 +1,7 @@
 package com.zqurmforge.launcher
 
 import android.content.Context
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -36,6 +37,17 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         NativeGameSurface.nativeSetSurface(null)
         onSurfaceReady?.invoke(false, 0, 0)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val action = if (event.repeatCount > 0) 2 else 1
+        NativeGameSurface.nativeQueueKey(action, keyCode, event.unicodeChar, event.metaState, event.eventTime)
+        return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        NativeGameSurface.nativeQueueKey(0, keyCode, 0, event.metaState, event.eventTime)
+        return true
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
