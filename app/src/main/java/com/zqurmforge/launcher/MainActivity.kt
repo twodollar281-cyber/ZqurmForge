@@ -2,6 +2,8 @@ package com.zqurmforge.launcher
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
@@ -157,8 +159,14 @@ private fun ZqurmForgeApp() {
                                 runtimeBusy = true
                                 runtimeScope.launch {
                                     try {
+                                        val mainHandler = Handler(Looper.getMainLooper())
                                         val installed = JavaRuntimeProvisioner.install(context, requiredJavaVersion) { progress ->
-                                            runtimeNotice = progress.stage
+                                            mainHandler.post {
+                                                val percent = if (progress.totalBytes > 0) {
+                                                    " — ${(progress.downloadedBytes * 100 / progress.totalBytes).coerceIn(0, 100)}%"
+                                                } else ""
+                                                runtimeNotice = progress.stage + percent
+                                            }
                                         }
                                         showJavaInstallAction = false
                                         runtimeNotice = "Java ${installed.majorVersion} installed for ${installed.architecture}.\n\nMinecraft still cannot start: the Android renderer, native bridge, input/audio surface and in-app JVM adapter remain to be integrated."
