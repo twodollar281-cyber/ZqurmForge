@@ -1,58 +1,38 @@
-# ZqurmForge engine integration
+# ZqurmForge runtime architecture
 
-## Architecture
+## Product boundary
 
-ZqurmForge owns the branded Compose home/profile UI. The pinned Amethyst Android application supplies the real Minecraft Java runtime: storage bootstrap, Java runtimes, native libraries, LWJGL/GLFW, renderers, input/audio, game service, version installation and launch orchestration.
+ZqurmForge is a standalone Android Minecraft Java launcher. Its own Android application ID, MainActivity, Compose UI, version catalogue, installer, account store, mods directory, settings, and game directory remain authoritative. Pressing PLAY must never open another launcher's Activity or require the user to operate a second launcher.
 
-Amethyst is an Android application, not a drop-in library. The runtime APK workflow therefore builds the pinned upstream application and overlays ZqurmForge's Kotlin UI/core sources into that same application. It does not package a second launcher APK.
+## Runtime integration boundary
 
-## Runtime flow
+Minecraft Java on Android needs more than downloading the Mojang client JAR. A compatible embedded runtime must provide an Android-compatible Java VM, ABI-specific native libraries, a window/input/audio bridge, an OpenGL renderer, and a launch orchestrator. Those components must be hosted behind a ZqurmForge-owned adapter API and receive the selected version/profile/game directory directly.
 
-1. Android starts Amethyst's `TestStorageActivity`.
-2. Amethyst initializes its game storage, preferences and bundled runtime/native components.
-3. The bootstrap hands off to ZqurmForge's Compose `MainActivity`.
-4. The ZqurmForge Play button opens Amethyst's real `LauncherActivity`.
-5. Amethyst's launcher handles version selection/installation, local or Microsoft account selection, and the actual Minecraft launch.
+Pojav/Amethyst source may be studied or selectively adapted as an implementation reference under its applicable licenses. The upstream launcher application, its launcher Activity, version browser, account UI, and storage bootstrap are not the ZqurmForge product and must not be overlaid or launched as a second UI.
 
-The ZqurmForge local profile bridge writes the selected player name into Amethyst's offline account store. This is an offline identity only; it does not grant Minecraft ownership or online-server authentication.
+## Current implementation status
 
-The `LauncherEngine` abstraction in `:launcher-core` remains disconnected. The current Play action deliberately hands off to Amethyst's supported launcher activity rather than pretending that a new direct engine API exists.
+- [x] Standalone ZqurmForge Android application and Compose UI.
+- [x] Mojang version manifest catalogue in ZqurmForge.
+- [x] ZqurmForge-owned version download directory: `files/minecraft`.
+- [x] Download of version metadata, client JAR, allowed library artifacts, asset index and asset objects with SHA-1 checks where provided.
+- [x] ZqurmForge-owned local display profile and mods directory.
+- [x] Device capability advisor and offline mod archive preflight scanner.
+- [x] CI builds the standalone `:app:assembleDebug` application; it does not check out or overlay an upstream launcher app.
+- [x] PLAY no longer opens Amethyst/Pojav or any external launcher.
+- [ ] Android-compatible Java runtime provisioning inside the standalone app.
+- [ ] ABI-specific native library extraction and linking.
+- [ ] Renderer/window/input/audio integration hosted by ZqurmForge.
+- [ ] Version metadata normalization and game-directory layout compatible with the embedded runtime.
+- [ ] Direct launch adapter from selected ZqurmForge version/profile to the embedded runtime.
+- [ ] First vanilla world launch verified on a physical Android device.
+- [ ] Fabric/Forge/NeoForge installation and compatibility regression testing.
+- [ ] Device-specific FPS, frame-time, thermal and memory benchmarks.
 
-## Selected upstream and licensing
+## Launch contract
 
-- Repository: https://github.com/AngelAuraMC/Amethyst-Android
-- Branch: `v3_openjdk`
-- Pinned commit: `9423d6054115767b56de7ed0b83ed18fc1eba3c2`
-- Upstream Android module: `:app_pojavlauncher`
-- Build task: `:app_pojavlauncher:assembleDebug`
-- Recursive submodule checkout is required.
-- Upstream license: LGPL-3.0. Preserve notices, provide corresponding source and comply with relinking/redistribution obligations. Review all bundled dependency and native-library licenses before distribution.
+The future runtime adapter must accept an explicit launch request containing the selected installed version, game directory, player identity/authentication result, Java runtime requirement, JVM/game arguments, classpath, native library directory, and renderer configuration. It must return structured progress, process state, exit code and crash-log location to ZqurmForge. It must not hand control to another launcher Activity.
 
-The CI integration script `scripts/prepare-amethyst-zqurmforge.sh` overlays the ZqurmForge sources, configures Compose/Kotlin compilation, rebrands the application/package authorities, and changes the upstream storage-bootstrap handoff to the ZqurmForge UI.
+## Honest performance and compatibility policy
 
-## Accounts
-
-- The ZqurmForge UI currently exposes a local player name and syncs it into Amethyst's local/offline account store in the merged runtime build.
-- Local/offline identity does not authenticate to online-mode multiplayer servers and is not proof of Minecraft Java entitlement.
-- The Microsoft OAuth prototype is not enabled in the merged APK because the current app registration previously returned an invalid-app-registration error. Amethyst's own supported Microsoft login remains available from its launcher UI, subject to valid app registration and account entitlement.
-- Never collect Microsoft passwords in ZqurmForge or bypass Xbox/XSTS/Minecraft entitlement checks.
-
-## Current status (verified 2026-12-13)
-
-- [x] ZqurmForge Compose UI and local profile presentation.
-- [x] Pinned Amethyst source builds independently in CI.
-- [x] Runtime APK workflow overlays ZqurmForge UI/core sources into the Amethyst application.
-- [x] Amethyst storage bootstrap remains the app entry point and runs before the Compose UI.
-- [x] ZqurmForge Play button hands off to Amethyst's real launcher activity.
-- [x] Local player name bridge to Amethyst offline account storage.
-- [ ] Successful merged APK build on the latest PR revision (CI pending).
-- [ ] Install and launch a Minecraft world on a physical Android device.
-- [ ] Verify local-account creation/selection and a first vanilla launch end-to-end.
-- [ ] Connect ZqurmForge Version Vault and Mod Workshop to Amethyst's actual game directory/profile APIs.
-- [ ] Route renderer/heap recommendations into validated runtime settings.
-- [ ] Add loader-aware dependency and Minecraft-version checks plus 10+ mod regression profiles.
-- [ ] Run sustained FPS/frame-time/thermal benchmarks on physical devices.
-
-## Important boundaries
-
-A successful CI build proves compilation and APK packaging, not that a world has launched on a physical phone. First-run storage permissions, device GPU drivers, ABI-specific native libraries, Java runtime selection and Minecraft version compatibility still require device testing. Do not claim FPS superiority or universal mod-crash immunity without reproducible benchmarks.
+No universal FPS superiority or zero-crash guarantee is made. Performance and mod stability require device-specific tests. The preflight scanner is advisory and does not prove arbitrary mod compatibility. Do not label a runtime launch-ready until a vanilla world has launched on physical Android hardware.
