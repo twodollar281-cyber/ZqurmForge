@@ -1,88 +1,38 @@
-# ZqurmForge engine integration plan
+# ZqurmForge runtime architecture
 
-## Product direction
+## Product boundary
 
-ZqurmForge owns the product identity, Compose UI, navigation, profile presentation and user-facing settings. The Amethyst/Pojav-derived runtime owns Minecraft Java execution: JRE provisioning, native libraries, LWJGL/GLFW, renderers, controls, game launch orchestration and mod-loader integration.
+ZqurmForge is a standalone Android Minecraft Java launcher. Its own Android application ID, MainActivity, Compose UI, version catalogue, installer, account store, mods directory, settings, and game directory remain authoritative. Pressing PLAY must never open another launcher's Activity or require the user to operate a second launcher.
 
-Do not recreate a Minecraft runtime from scratch. Integrate a pinned, reviewed upstream engine and build ZqurmForge's experience around its supported extension points.
+## Runtime integration boundary
 
-## Selected upstream
+Minecraft Java on Android needs more than downloading the Mojang client JAR. A compatible embedded runtime must provide an Android-compatible Java VM, ABI-specific native libraries, a window/input/audio bridge, an OpenGL renderer, and a launch orchestrator. Those components must be hosted behind a ZqurmForge-owned adapter API and receive the selected version/profile/game directory directly.
 
-- Repository: https://github.com/AngelAuraMC/Amethyst-Android
-- Android module: `:app_pojavlauncher`
-- Upstream build task: `:app_pojavlauncher:assembleDebug`
-- Clone requirement: recursive checkout, because upstream uses submodules.
-- The upstream README documents Android Java launcher support, Java 8/17/21 mobile runtimes, Minecraft version support, and Forge/Fabric support.
-- Upstream license: LGPL-3.0. Preserve notices, comply with source redistribution and relinking requirements, and review every bundled dependency license before shipping.
+Pojav/Amethyst source may be studied or selectively adapted as an implementation reference under its applicable licenses. The upstream launcher application, its launcher Activity, version browser, account UI, and storage bootstrap are not the ZqurmForge product and must not be overlaid or launched as a second UI.
 
-The current ZqurmForge `:app` is a small Compose shell, not an engine library. Do not assume Amethyst's Android application module can be added as a normal Gradle library. First build upstream independently, map its application/activity and launch seams, then decide whether to adapt the upstream app module or extract a maintainable engine module. Keep this decision documented and pin an exact upstream commit.
+## Current implementation status
 
-## Microsoft account authentication
+- [x] Standalone ZqurmForge Android application and Compose UI.
+- [x] Mojang version manifest catalogue in ZqurmForge.
+- [x] ZqurmForge-owned version download directory: `files/minecraft`.
+- [x] Download of version metadata, client JAR, allowed library artifacts, asset index and asset objects with SHA-1 checks where provided.
+- [x] ZqurmForge-owned local display profile and mods directory.
+- [x] Device capability advisor and offline mod archive preflight scanner.
+- [x] CI builds the standalone `:app:assembleDebug` application; it does not check out or overlay an upstream launcher app.
+- [x] PLAY no longer opens Amethyst/Pojav or any external launcher.
+- [ ] Android-compatible Java runtime provisioning inside the standalone app.
+- [ ] ABI-specific native library extraction and linking.
+- [ ] Renderer/window/input/audio integration hosted by ZqurmForge.
+- [ ] Version metadata normalization and game-directory layout compatible with the embedded runtime.
+- [ ] Direct launch adapter from selected ZqurmForge version/profile to the embedded runtime.
+- [ ] First vanilla world launch verified on a physical Android device.
+- [ ] Fabric/Forge/NeoForge installation and compatibility regression testing.
+- [ ] Device-specific FPS, frame-time, thermal and memory benchmarks.
 
-Microsoft sign-in is supported by the upstream Pojav-derived codebase; it is not inherently unavailable in Android launchers. The upstream implementation uses a browser-based Microsoft authorization step and then exchanges credentials through the Xbox Live, XSTS and Minecraft Services authentication chain before checking the Minecraft Java profile/entitlement.
+## Launch contract
 
-ZqurmForge requirements:
-1. Use the supported upstream authentication implementation or a reviewed compatible implementation; do not collect or ask users to type their Microsoft password into ZqurmForge.
-2. Use the system browser / secure authorization flow and validate the redirect/state as required by the chosen upstream implementation.
-3. Exchange the Microsoft result for Xbox Live and XSTS credentials, then obtain a Minecraft Services token.
-4. Verify the Java profile and game entitlement before enabling online play.
-5. Store refresh credentials using Android Keystore-backed encrypted storage; never log access tokens, refresh tokens, authorization codes or passwords.
-6. Support sign-out and account removal, token refresh, expired sessions, missing Xbox profile, missing Java entitlement, network errors and revoked consent.
-7. Do not bypass Microsoft/Xbox authentication or Minecraft ownership checks. Local/offline profiles, if ever offered for permitted testing, must be clearly separated from authenticated online play and must not impersonate entitlement.
+The future runtime adapter must accept an explicit launch request containing the selected installed version, game directory, player identity/authentication result, Java runtime requirement, JVM/game arguments, classpath, native library directory, and renderer configuration. It must return structured progress, process state, exit code and crash-log location to ZqurmForge. It must not hand control to another launcher Activity.
 
-## Integration milestones
+## Honest performance and compatibility policy
 
-### A. Upstream feasibility and legal review
-- [ ] Pin an exact Amethyst commit/tag.
-- [ ] Clone recursively and build upstream in CI with its documented Gradle task.
-- [ ] Inventory modules, submodules, native binaries, JRE assets, ABIs and licenses.
-- [ ] Identify app/activity customization and engine launch APIs.
-- [ ] Decide whether ZqurmForge becomes a branded upstream app fork or consumes a separated engine module.
-
-### B. Engine integration
-- [ ] Integrate JRE provisioning for supported Android ABIs.
-- [ ] Integrate native libraries, LWJGL/GLFW and renderer selection.
-- [ ] Connect storage paths and Android scoped-storage handling.
-- [ ] Implement engine availability checks and real launch callbacks.
-- [ ] Keep the Play button disabled until a real compatible runtime and profile are ready.
-
-### C. Accounts
-- [ ] Implement Microsoft browser sign-in using the selected upstream flow.
-- [ ] Validate Xbox Live and XSTS results.
-- [ ] Validate Minecraft Java profile and entitlement.
-- [ ] Add encrypted token persistence, refresh and sign-out.
-- [ ] Add account/error UI and tests without exposing secrets.
-
-### D. Game content and profiles
-- [ ] Load official version manifests.
-- [ ] Download version metadata, libraries, assets and client files with integrity checks.
-- [ ] Support per-version game directories and launch arguments.
-- [ ] Add Forge/Fabric/NeoForge support only through compatible upstream installer paths.
-- [ ] Add mod/profile management and safe import/export.
-
-### E. Quality and release
-- [ ] Add unit and instrumentation tests for auth, downloads and profile state.
-- [ ] Test on physical arm64 devices and other explicitly supported ABIs.
-- [ ] Verify graphics/renderers, touch controls, keyboard/mouse and gamepad.
-- [ ] Add crash reporting that scrubs credentials and personal tokens.
-- [ ] Produce signed release builds; do not publish an unsigned debug APK as a production release.
-
-## Current repository status (verified 2026-12-13)
-
-The repository currently contains:
-- Kotlin / Jetpack Compose launcher UI with local player profiles.
-- A Microsoft OAuth/Xbox/Minecraft authentication prototype. A real Microsoft app-registration approval error was observed during testing; successful Java entitlement sign-in has not been verified end-to-end.
-- Official Mojang version manifest retrieval.
-- An installer for version metadata, client JAR, permitted library artifacts, asset index and asset objects with SHA-1 checks.
-- A placeholder `LauncherEngine`; `launch()` still fails intentionally because no game runtime is connected.
-- A separately built Amethyst upstream compatibility APK workflow. This is not the ZqurmForge app runtime.
-
-Still missing from ZqurmForge:
-- Amethyst runtime source/modules and their required native/JRE assets.
-- Java runtime provisioning and version-aware runtime selection.
-- Native library extraction, LWJGL/GLFW bridge, renderer/surface lifecycle and game process orchestration.
-- Version-specific launch argument construction and a real game launch.
-- Loader-aware Forge/Fabric/NeoForge installation and full mod dependency/version checks.
-- Physical-device FPS, frame-time, thermal and multi-mod stability benchmarks.
-
-The performance advisor and initial mod preflight scanner are advisory foundations only. They do not launch Minecraft, select a renderer, set the embedded JVM heap, or guarantee mod compatibility.
+No universal FPS superiority or zero-crash guarantee is made. Performance and mod stability require device-specific tests. The preflight scanner is advisory and does not prove arbitrary mod compatibility. Do not label a runtime launch-ready until a vanilla world has launched on physical Android hardware.

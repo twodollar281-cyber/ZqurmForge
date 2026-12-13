@@ -1,33 +1,37 @@
 # ZqurmForge
 
-An Android launcher project for Minecraft: Java Edition.
+An independent Android launcher for Minecraft: Java Edition.
+
+## Product direction
+
+ZqurmForge is a standalone launcher. Its own UI, version catalogue, downloads, profile store, mods directory, game directory and launch controls belong to this app. Pressing PLAY must not open PojavLauncher, Amethyst, or any other launcher UI.
+
+Pojav/Amethyst may be referenced as upstream technical research or selectively adapted runtime components under their applicable licenses. ZqurmForge does not embed or rebrand the upstream launcher application as its product.
 
 ## Current stage
-This repository contains the ZqurmForge Android shell, a dark Compose UI, settings scaffolding, a launcher-engine boundary, and GitHub Actions APK builds.
 
-**Important:** The current APK is still a UI/build foundation, not a playable launcher. The Amethyst/Pojav-derived runtime, Microsoft/Xbox authentication, Minecraft downloads, Java runtimes, native libraries and game launch pipeline are not yet integrated. See [the integration plan](docs/ENGINE_INTEGRATION.md) for the verified status and implementation milestones.
+The standalone Android shell, Compose UI, Mojang version manifest browser, Minecraft file installer, local profile, mod preflight scanner and device capability advisor are present. The Android-compatible Java VM, native libraries, renderer/input/audio bridge and direct game launch adapter are still under development. A successful APK build is not evidence that Minecraft can launch yet.
 
-## Engine direction
-The selected engine candidate is [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android), a maintained Pojav-derived Android/iOS Java launcher. Its upstream source documents Microsoft/Xbox/Minecraft account authentication and game runtime capabilities. ZqurmForge will keep its own UI and branding while integrating a pinned upstream runtime, subject to LGPL-3.0 and dependency license obligations.
+See [the runtime architecture and verified status](docs/ENGINE_INTEGRATION.md).
 
 ## Build
-GitHub Actions builds a debug APK on pushes and manual runs:
-- Actions → Android CI → Run workflow
-- Download the `ZqurmForge-debug-apk` artifact
 
-## Local build
-Requires JDK 17 and Android SDK 35:
+GitHub Actions builds the standalone debug APK:
+- Actions → **ZqurmForge Standalone Android APK**
+- Download the `ZqurmForge-Standalone-Debug` artifact
+
+Local build requires JDK 17, Android SDK 35 and Gradle 8.9:
 ```bash
 gradle :app:assembleDebug
 ```
 
 ## Project layout
-- `app/` — Android app and Compose UI
-- `launcher-core/` — engine boundary and launcher models
-- `.github/workflows/` — CI build
-- `docs/ENGINE_INTEGRATION.md` — planned engine integration steps
+
+- `app/` — standalone Android app and Compose UI
+- `launcher-core/` — version metadata, installer and runtime boundary
+- `.github/workflows/` — CI builds
+- `docs/ENGINE_INTEGRATION.md` — runtime architecture and milestones
 
 ## Legal
-Minecraft is a trademark of Mojang Studios/Microsoft. ZqurmForge is an independent, unofficial project and is not affiliated with Mojang or Microsoft. Do not distribute Minecraft game files. Users must provide legitimate game access and authenticate through supported official methods.
 
-Review all upstream licenses and preserve required notices before incorporating third-party source or binaries.
+Minecraft is a trademark of Mojang Studios/Microsoft. ZqurmForge is an independent, unofficial project and is not affiliated with Mojang or Microsoft. Do not distribute Minecraft game files. Users must provide legitimate game access and authenticate through supported official methods. Preserve all third-party license notices and comply with the licenses of any code or binaries that may later be adapted.
