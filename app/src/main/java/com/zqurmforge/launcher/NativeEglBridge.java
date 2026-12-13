@@ -18,6 +18,7 @@ public final class NativeEglBridge {
     /** Returns zero on success, otherwise the EGL error code. */
     public static native int nativeMakeCurrent();
     public static native int nativeSwapBuffers();
+    public static native String nativeGetRendererInfo();
     public static native void nativeClear(float red, float green, float blue, float alpha);
     public static native void nativeDestroy();
 }
