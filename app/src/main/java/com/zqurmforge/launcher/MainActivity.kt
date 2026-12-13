@@ -98,6 +98,9 @@ private fun ZqurmForgeApp() {
                             AccountUiState.error = exception.localizedMessage ?: "Could not start Microsoft sign-in."
                         }
                     },
+                    onPlay = {
+                        context.startActivity(Intent().setClassName(context, "net.kdt.pojavlaunch.LauncherActivity"))
+                    },
                     onOpenVersions = { selectedTab = "Versions" },
                     onOpenMods = { selectedTab = "Mods" },
                     onOpenSettings = { selectedTab = "Settings" }
