@@ -67,17 +67,22 @@ ZqurmForge requirements:
 - [ ] Add crash reporting that scrubs credentials and personal tokens.
 - [ ] Produce signed release builds; do not publish an unsigned debug APK as a production release.
 
-## Current repository status (verified 2026-12-12)
+## Current repository status (verified 2026-12-13)
 
 The repository currently contains:
-- A Kotlin/Jetpack Compose Android shell.
-- A placeholder `LauncherEngine` whose `launch()` method intentionally fails because no runtime is integrated.
-- Android CI that builds the shell APK.
+- Kotlin / Jetpack Compose launcher UI with local player profiles.
+- A Microsoft OAuth/Xbox/Minecraft authentication prototype. A real Microsoft app-registration approval error was observed during testing; successful Java entitlement sign-in has not been verified end-to-end.
+- Official Mojang version manifest retrieval.
+- An installer for version metadata, client JAR, permitted library artifacts, asset index and asset objects with SHA-1 checks.
+- A placeholder `LauncherEngine`; `launch()` still fails intentionally because no game runtime is connected.
+- A separately built Amethyst upstream compatibility APK workflow. This is not the ZqurmForge app runtime.
 
-It currently does **not** contain:
-- Amethyst/Pojav runtime source or native/JRE assets.
-- Microsoft sign-in or token storage.
-- Minecraft version manifest/download implementation.
-- Working game launch, renderer, mod installer or input integration.
+Still missing from ZqurmForge:
+- Amethyst runtime source/modules and their required native/JRE assets.
+- Java runtime provisioning and version-aware runtime selection.
+- Native library extraction, LWJGL/GLFW bridge, renderer/surface lifecycle and game process orchestration.
+- Version-specific launch argument construction and a real game launch.
+- Loader-aware Forge/Fabric/NeoForge installation and full mod dependency/version checks.
+- Physical-device FPS, frame-time, thermal and multi-mod stability benchmarks.
 
-The existing shell APK is therefore a UI/build foundation, not a playable Minecraft launcher. Do not describe any of the pending items as implemented until the relevant code and device tests exist.
+The performance advisor and initial mod preflight scanner are advisory foundations only. They do not launch Minecraft, select a renderer, set the embedded JVM heap, or guarantee mod compatibility.
