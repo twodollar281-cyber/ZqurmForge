@@ -36,13 +36,14 @@ object MinecraftInstaller {
     ): InstalledMinecraft = withContext(Dispatchers.IO) {
         val root = File(context.filesDir, "minecraft").apply { mkdirs() }
         val versionDir = File(root, "versions/${version.id}").apply { mkdirs() }
-        val metadataFile = File(versionDir, "${version.id}.json")
-        download(version.url, metadataFile)
+        val metadata = MinecraftVersionMetadataResolver.resolve(root, version)
+        val metadataFile = File(versionDir, "${version.id}.zqurm.json")
+        metadataFile.writeText(metadata.toString(2), Charsets.UTF_8)
 
-        val metadata = JSONObject(metadataFile.readText(Charsets.UTF_8))
         val downloads = metadata.getJSONObject("downloads")
         val client = downloads.getJSONObject("client")
-        val clientJar = File(versionDir, "${version.id}.jar")
+        val clientJarId = metadata.optString("zqurmClientJarId", version.id)
+        val clientJar = File(root, "versions/$clientJarId/$clientJarId.jar")
 
         val libraries = metadata.optJSONArray("libraries")
         val assetIndex = metadata.optJSONObject("assetIndex")
