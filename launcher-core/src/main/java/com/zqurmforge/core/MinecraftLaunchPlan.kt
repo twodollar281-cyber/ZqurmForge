@@ -104,18 +104,25 @@ object MinecraftLaunchPlanBuilder {
             "resolution_height" to height.toString()
         )
         val unresolved = linkedSetOf<String>()
+        val launchFeatures = mapOf(
+            "has_custom_resolution" to true,
+            "is_demo_user" to false,
+            "is_quick_play_singleplayer" to false,
+            "is_quick_play_multiplayer" to false,
+            "is_quick_play_realms" to false
+        )
         val modernGameArgs = metadata.optJSONObject("arguments")?.optJSONArray("game")?.let {
-            flattenArguments(it, substitutions, unresolved)
+            flattenArguments(it, substitutions, unresolved, launchFeatures)
         }
-        val legacyGameArgs = legacyArguments(metadata.optString("minecraftArguments"), substitutions, unresolved)
-        val gameArgs = if (modernGameArgs != null) legacyGameArgs + modernGameArgs else legacyGameArgs
+        val gameArgs = modernGameArgs
+            ?: legacyArguments(metadata.optString("minecraftArguments"), substitutions, unresolved)
         val jvmArgs = metadata.optJSONObject("arguments")?.optJSONArray("jvm")?.let {
             flattenArguments(it, substitutions + mapOf(
                 "classpath" to classPath.joinToString(File.pathSeparator) { file -> file.absolutePath },
                 "natives_directory" to File(gameRoot, "natives/$versionId").absolutePath,
             "classpath_separator" to File.pathSeparator,
             "library_directory" to File(gameRoot, "libraries").absolutePath
-            ), unresolved)
+            ), unresolved, launchFeatures)
         } ?: emptyList()
 
         return MinecraftLaunchPlan(
@@ -137,13 +144,14 @@ object MinecraftLaunchPlanBuilder {
     private fun flattenArguments(
         source: JSONArray,
         values: Map<String, String>,
-        unresolved: MutableSet<String>
+        unresolved: MutableSet<String>,
+        features: Map<String, Boolean> = emptyMap()
     ): List<String> = buildList {
         for (index in 0 until source.length()) {
             when (val entry = source.get(index)) {
                 is String -> add(substitute(entry, values, unresolved))
                 is JSONObject -> {
-                    if (MojangRules.isAllowed(entry.optJSONArray("rules"), "linux", hostArch())) {
+                    if (MojangRules.isAllowed(entry.optJSONArray("rules"), "linux", hostArch(), features)) {
                         when (val value = entry.opt("value")) {
                             is String -> add(substitute(value, values, unresolved))
                             is JSONArray -> for (i in 0 until value.length()) {
