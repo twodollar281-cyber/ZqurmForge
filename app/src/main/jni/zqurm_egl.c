@@ -53,20 +53,26 @@ Java_com_zqurmforge_launcher_NativeEglBridge_nativeCreate(
         return -4;
     }
 
-    const EGLint config_attributes[] = {
+    const EGLint preferred_config_attributes[] = {
         EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
         EGL_RENDERABLE_TYPE, 0x0040, /* EGL_OPENGL_ES3_BIT_KHR */
-        EGL_RED_SIZE, 8,
-        EGL_GREEN_SIZE, 8,
-        EGL_BLUE_SIZE, 8,
-        EGL_ALPHA_SIZE, 8,
-        EGL_DEPTH_SIZE, 24,
-        EGL_STENCIL_SIZE, 8,
-        EGL_NONE
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+        EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE
+    };
+    const EGLint fallback_config_attributes[] = {
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RENDERABLE_TYPE, 0x0040, /* EGL_OPENGL_ES3_BIT_KHR */
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+        EGL_DEPTH_SIZE, 16, EGL_NONE
     };
     EGLConfig config = NULL;
     EGLint config_count = 0;
-    if (!eglChooseConfig(zq_display, config_attributes, &config, 1, &config_count) || config_count < 1) {
+    EGLBoolean config_ok = eglChooseConfig(zq_display, preferred_config_attributes, &config, 1, &config_count);
+    if (!config_ok || config_count < 1) {
+        config_count = 0;
+        config_ok = eglChooseConfig(zq_display, fallback_config_attributes, &config, 1, &config_count);
+    }
+    if (!config_ok || config_count < 1) {
         destroy_locked();
         pthread_mutex_unlock(&egl_mutex);
         return -5;
@@ -82,17 +88,22 @@ Java_com_zqurmforge_launcher_NativeEglBridge_nativeCreate(
         return -6;
     }
 
+    if (!eglBindAPI(EGL_OPENGL_ES_API)) {
+        destroy_locked();
+        pthread_mutex_unlock(&egl_mutex);
+        return -7;
+    }
     const EGLint context_attributes[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
     zq_context = eglCreateContext(zq_display, config, EGL_NO_CONTEXT, context_attributes);
     if (zq_context == EGL_NO_CONTEXT) {
         destroy_locked();
         pthread_mutex_unlock(&egl_mutex);
-        return -7;
+        return -8;
     }
     if (!eglMakeCurrent(zq_display, zq_surface, zq_surface, zq_context)) {
         destroy_locked();
         pthread_mutex_unlock(&egl_mutex);
-        return -8;
+        return -9;
     }
     /* Release the context from the UI thread; the game thread makes it current. */
     eglMakeCurrent(zq_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
@@ -105,9 +116,11 @@ Java_com_zqurmforge_launcher_NativeEglBridge_nativeMakeCurrent(JNIEnv *env, jcla
     (void) env;
     (void) clazz;
     pthread_mutex_lock(&egl_mutex);
-    EGLBoolean ok = zq_display != EGL_NO_DISPLAY &&
-        zq_surface != EGL_NO_SURFACE && zq_context != EGL_NO_CONTEXT &&
-        eglMakeCurrent(zq_display, zq_surface, zq_surface, zq_context);
+    if (zq_display == EGL_NO_DISPLAY || zq_surface == EGL_NO_SURFACE || zq_context == EGL_NO_CONTEXT) {
+        pthread_mutex_unlock(&egl_mutex);
+        return -1;
+    }
+    EGLBoolean ok = eglMakeCurrent(zq_display, zq_surface, zq_surface, zq_context);
     EGLint error = ok ? EGL_SUCCESS : eglGetError();
     pthread_mutex_unlock(&egl_mutex);
     return ok ? 0 : (jint) error;
@@ -118,8 +131,11 @@ Java_com_zqurmforge_launcher_NativeEglBridge_nativeSwapBuffers(JNIEnv *env, jcla
     (void) env;
     (void) clazz;
     pthread_mutex_lock(&egl_mutex);
-    EGLBoolean ok = zq_display != EGL_NO_DISPLAY && zq_surface != EGL_NO_SURFACE &&
-        eglSwapBuffers(zq_display, zq_surface);
+    if (zq_display == EGL_NO_DISPLAY || zq_surface == EGL_NO_SURFACE) {
+        pthread_mutex_unlock(&egl_mutex);
+        return -1;
+    }
+    EGLBoolean ok = eglSwapBuffers(zq_display, zq_surface);
     EGLint error = ok ? EGL_SUCCESS : eglGetError();
     pthread_mutex_unlock(&egl_mutex);
     return ok ? 0 : (jint) error;
