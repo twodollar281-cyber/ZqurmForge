@@ -224,7 +224,7 @@ internal fun ForgeHomeScreen(
                             Text("PLAY", fontWeight = FontWeight.Black, fontSize = 11.sp, letterSpacing = 1.sp)
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("AMETHYST ENGINE", color = ForgePalette.jade, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = .9.sp)
+                            Text("ZQURMFORGE RUNTIME", color = ForgePalette.jade, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = .9.sp)
                             Text("Choose a version and launch.", color = ForgePalette.text.copy(alpha = .68f), fontSize = 9.sp)
                         }
                     }
@@ -877,7 +877,7 @@ internal fun ForgeSettingsScreen(ram: Float, onRamChange: (Float) -> Unit, modif
                         Spacer(Modifier.width(11.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("MEMORY ALLOCATION", color = ForgePalette.text, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                            Text("Preview setting • runtime not connected", color = ForgePalette.muted, fontSize = 9.sp)
+                            Text("Saved preference • runtime adapter pending", color = ForgePalette.muted, fontSize = 9.sp)
                         }
                         Text("${ram.toInt()} GB", color = ForgePalette.lime, fontSize = 18.sp, fontWeight = FontWeight.Black)
                     }
@@ -940,7 +940,7 @@ internal fun ForgeSettingsScreen(ram: Float, onRamChange: (Float) -> Unit, modif
         }
         item { ForgeSettingRow(Icons.Default.Palette, "Appearance", "Obsidian / Molten lime", ForgePalette.lime) }
         item { ForgeSettingRow(Icons.Default.Person, "Player profile", "Stored locally on this device", ForgePalette.jade) }
-        item { ForgeSettingRow(Icons.Default.Folder, "Game directory", "Managed storage • pending runtime", ForgePalette.muted) }
+        item { ForgeSettingRow(Icons.Default.Folder, "Game directory", "ZqurmForge private game directory", ForgePalette.muted) }
         item {
             ForgeEyebrow("ENGINE STATUS")
         }
@@ -948,13 +948,14 @@ internal fun ForgeSettingsScreen(ram: Float, onRamChange: (Float) -> Unit, modif
             ForgeCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("AMETHYST BRIDGE", color = ForgePalette.text, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        Text("STANDALONE RUNTIME", color = ForgePalette.text, fontSize = 11.sp, fontWeight = FontWeight.Black)
                         Spacer(Modifier.weight(1f))
-                        ForgePill("PACKAGED", ForgePalette.jade)
+                        ForgePill("INTEGRATION", ForgePalette.amber)
                     }
                     ForgeStatusStep("Launcher interface", true)
                     ForgeStatusStep("Version metadata and downloads", true)
-                    ForgeStatusStep("Java runtime and native libraries bundled", true)
+                    ForgeStatusStep("Java runtime and native libraries embedded", false)
+                    ForgeStatusStep("Direct launch from ZqurmForge", false)
                     ForgeStatusStep("First launch on a physical device", false)
                 }
             }
