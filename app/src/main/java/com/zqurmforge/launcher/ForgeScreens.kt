@@ -25,10 +25,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import com.zqurmforge.core.DevicePerformanceAdvisor
+import com.zqurmforge.core.ModPreflightAnalyzer
+import com.zqurmforge.core.ModPreflightReport
+import com.zqurmforge.core.ModIssueSeverity
 import com.zqurmforge.core.MinecraftInstaller
 import com.zqurmforge.core.MinecraftVersion
 import com.zqurmforge.core.MinecraftVersionRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun ForgeBottomBar(selected: String, onSelect: (String) -> Unit) {
@@ -707,6 +713,11 @@ private fun forgeVersionIcon(version: MinecraftVersion): androidx.compose.ui.gra
 
 @Composable
 internal fun ForgeModsScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var preflightReport by remember { mutableStateOf<ModPreflightReport?>(null) }
+    var preflightBusy by remember { mutableStateOf(false) }
+    val modsDirectory = remember { java.io.File(context.filesDir, "minecraft/mods") }
     LazyColumn(
         modifier.fillMaxSize().background(ForgePalette.background),
         contentPadding = PaddingValues(18.dp),
@@ -735,6 +746,64 @@ internal fun ForgeModsScreen(modifier: Modifier = Modifier) {
         }
         item {
             ForgeLoaderCard("NEOFORGE", "A modern continuation for newer Minecraft versions.", "MODERN • COMMUNITY", ForgePalette.lime, Icons.Default.AutoAwesome)
+        }
+        item {
+            ForgeCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.HealthAndSafety, null, tint = ForgePalette.jade, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("MOD PREFLIGHT", color = ForgePalette.text, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                            Text("Check JAR integrity and obvious conflicts before launch.", color = ForgePalette.muted, fontSize = 9.sp)
+                        }
+                        ForgePill("EARLY", ForgePalette.jade)
+                    }
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                preflightBusy = true
+                                preflightReport = withContext(Dispatchers.IO) {
+                                    ModPreflightAnalyzer.scan(modsDirectory)
+                                }
+                                preflightBusy = false
+                            }
+                        },
+                        enabled = !preflightBusy,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ForgePalette.surfaceSoft,
+                            contentColor = ForgePalette.lime
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.FactCheck, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(7.dp))
+                        Text(if (preflightBusy) "SCANNING…" else "SCAN MODS", fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    }
+                    preflightReport?.let { report ->
+                        Text("${report.scannedFiles} JAR files scanned", color = ForgePalette.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        if (report.issues.isEmpty()) {
+                            Text("No obvious issues found. This is not a full compatibility guarantee.", color = ForgePalette.jade, fontSize = 10.sp)
+                        } else {
+                            report.issues.forEach { issue ->
+                                val color = when (issue.severity) {
+                                    ModIssueSeverity.ERROR -> ForgePalette.danger
+                                    ModIssueSeverity.WARNING -> ForgePalette.amber
+                                    ModIssueSeverity.INFO -> ForgePalette.muted
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(issue.title, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text(issue.detail, color = ForgePalette.muted, fontSize = 9.sp, lineHeight = 13.sp)
+                                    if (issue.fileNames.isNotEmpty()) {
+                                        Text(issue.fileNames.joinToString(), color = ForgePalette.faint, fontSize = 8.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text("This first scan checks the default mods folder only. Loader-aware dependency and game-version checks are not connected yet.", color = ForgePalette.faint, fontSize = 8.sp, lineHeight = 12.sp)
+                }
+            }
         }
         item {
             ForgeCard(Modifier.fillMaxWidth()) {
@@ -786,6 +855,8 @@ private fun ForgeLoaderCard(
 
 @Composable
 internal fun ForgeSettingsScreen(ram: Float, onRamChange: (Float) -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val deviceProfile = remember { runCatching { DevicePerformanceAdvisor.inspect(context) }.getOrNull() }
     LazyColumn(
         modifier.fillMaxSize().background(ForgePalette.background),
         contentPadding = PaddingValues(18.dp),
@@ -824,6 +895,42 @@ internal fun ForgeSettingsScreen(ram: Float, onRamChange: (Float) -> Unit, modif
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("1 GB", color = ForgePalette.faint, fontSize = 8.sp)
                         Text("8 GB", color = ForgePalette.faint, fontSize = 8.sp)
+                    }
+                }
+            }
+        }
+        item {
+            ForgeCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Speed, null, tint = ForgePalette.jade, modifier = Modifier.size(21.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("DEVICE PERFORMANCE PROFILE", color = ForgePalette.text, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                            Text("Measured hardware snapshot • advisory only", color = ForgePalette.muted, fontSize = 9.sp)
+                        }
+                        ForgePill(deviceProfile?.tier?.name?.replace('_', ' ') ?: "UNKNOWN", ForgePalette.jade)
+                    }
+                    if (deviceProfile != null) {
+                        Text(
+                            "${deviceProfile.primaryAbi} • ${deviceProfile.processorCores} CPU cores • ${deviceProfile.totalRamMb / 1024} GB RAM",
+                            color = ForgePalette.text,
+                            fontSize = 10.sp
+                        )
+                        Text(
+                            "Starting targets: ${deviceProfile.suggestedRenderDistance} chunks • ${deviceProfile.suggestedSimulationDistance} simulation distance • ${(deviceProfile.suggestedResolutionScale * 100).toInt()}% resolution",
+                            color = ForgePalette.muted,
+                            fontSize = 9.sp,
+                            lineHeight = 13.sp
+                        )
+                        Text(
+                            "Runtime heap estimate: ${deviceProfile.suggestedJavaHeapMb} MB (not applied; native graphics memory still needs separate headroom).",
+                            color = ForgePalette.faint,
+                            fontSize = 8.sp,
+                            lineHeight = 12.sp
+                        )
+                    } else {
+                        Text("Could not read device capabilities on this Android build.", color = ForgePalette.muted, fontSize = 9.sp)
                     }
                 }
             }
