@@ -37,6 +37,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Build pinned patched LWJGL Java runtime
+        run: bash scripts/build-patched-lwjgl.sh
+
       - name: Run launcher-core unit tests
         run: gradle --no-daemon :launcher-core:testDebugUnitTest
 
@@ -52,6 +55,7 @@ jobs:
           target: google_apis
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-boot-timeout: 600
           disable-animations: true
           script: gradle --no-daemon :app:connectedDebugAndroidTest
 
