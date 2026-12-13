@@ -1,0 +1,122 @@
+#include <jni.h>
+#include <android/native_window.h>
+#include <android/native_window_jni.h>
+#include <android/log.h>
+#include <pthread.h>
+#include <stdint.h>
+#include <stdlib.h>
+
+#include "zqurm_surface.h"
+
+#define LOG_TAG "ZqurmForge-Surface"
+#define TOUCH_QUEUE_CAPACITY 256
+
+static pthread_mutex_t surface_mutex = PTHREAD_MUTEX_INITIALIZER;
+static ANativeWindow *current_window = NULL;
+static int32_t surface_width = 0;
+static int32_t surface_height = 0;
+
+static pthread_mutex_t input_mutex = PTHREAD_MUTEX_INITIALIZER;
+static ZqurmTouchEvent touch_queue[TOUCH_QUEUE_CAPACITY];
+static uint32_t touch_head = 0;
+static uint32_t touch_tail = 0;
+
+static void push_touch(int32_t action, int32_t pointer_id, float x, float y, int64_t time_ms) {
+    pthread_mutex_lock(&input_mutex);
+    uint32_t next = (touch_head + 1U) % TOUCH_QUEUE_CAPACITY;
+    if (next == touch_tail) {
+        touch_tail = (touch_tail + 1U) % TOUCH_QUEUE_CAPACITY;
+    }
+    touch_queue[touch_head] = (ZqurmTouchEvent){action, pointer_id, x, y, time_ms};
+    touch_head = next;
+    pthread_mutex_unlock(&input_mutex);
+}
+
+ANativeWindow *zqurm_surface_acquire(void) {
+    pthread_mutex_lock(&surface_mutex);
+    ANativeWindow *window = current_window;
+    if (window != NULL) ANativeWindow_acquire(window);
+    pthread_mutex_unlock(&surface_mutex);
+    return window;
+}
+
+int zqurm_surface_poll_touch(ZqurmTouchEvent *event_out) {
+    if (event_out == NULL) return 0;
+    pthread_mutex_lock(&input_mutex);
+    if (touch_tail == touch_head) {
+        pthread_mutex_unlock(&input_mutex);
+        return 0;
+    }
+    *event_out = touch_queue[touch_tail];
+    touch_tail = (touch_tail + 1U) % TOUCH_QUEUE_CAPACITY;
+    pthread_mutex_unlock(&input_mutex);
+    return 1;
+}
+
+void zqurm_surface_set_size(int32_t width, int32_t height) {
+    pthread_mutex_lock(&surface_mutex);
+    surface_width = width;
+    surface_height = height;
+    pthread_mutex_unlock(&surface_mutex);
+}
+
+JNIEXPORT void JNICALL
+Java_com_zqurmforge_launcher_NativeGameSurface_nativeSetSurface(
+    JNIEnv *env, jclass clazz, jobject surface) {
+    (void) clazz;
+    ANativeWindow *next = surface != NULL ? ANativeWindow_fromSurface(env, surface) : NULL;
+    pthread_mutex_lock(&surface_mutex);
+    ANativeWindow *previous = current_window;
+    current_window = next;
+    if (next != NULL) {
+        surface_width = ANativeWindow_getWidth(next);
+        surface_height = ANativeWindow_getHeight(next);
+    } else {
+        surface_width = 0;
+        surface_height = 0;
+    }
+    pthread_mutex_unlock(&surface_mutex);
+    if (previous != NULL) ANativeWindow_release(previous);
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Surface %s", next != NULL ? "attached" : "detached");
+}
+
+JNIEXPORT void JNICALL
+Java_com_zqurmforge_launcher_NativeGameSurface_nativeSurfaceChanged(
+    JNIEnv *env, jclass clazz, jint width, jint height) {
+    (void) env;
+    (void) clazz;
+    zqurm_surface_set_size(width, height);
+}
+
+JNIEXPORT void JNICALL
+Java_com_zqurmforge_launcher_NativeGameSurface_nativeQueueTouch(
+    JNIEnv *env, jclass clazz, jint action, jint pointer_id,
+    jfloat x, jfloat y, jlong event_time_ms) {
+    (void) env;
+    (void) clazz;
+    push_touch(action, pointer_id, x, y, event_time_ms);
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_zqurmforge_launcher_NativeGameSurface_nativeGetSurfacePointer(
+    JNIEnv *env, jclass clazz) {
+    (void) env;
+    (void) clazz;
+    ANativeWindow *window = zqurm_surface_acquire();
+    if (window == NULL) return 0;
+    jlong pointer = (jlong) (intptr_t) window;
+    ANativeWindow_release(window);
+    return pointer;
+}
+
+JNIEXPORT jintArray JNICALL
+Java_com_zqurmforge_launcher_NativeGameSurface_nativeGetSurfaceSize(
+    JNIEnv *env, jclass clazz) {
+    (void) clazz;
+    pthread_mutex_lock(&surface_mutex);
+    jint values[2] = {surface_width, surface_height};
+    pthread_mutex_unlock(&surface_mutex);
+    jintArray result = (*env)->NewIntArray(env, 2);
+    if (result != NULL) (*env)->SetIntArrayRegion(env, result, 0, 2, values);
+    return result;
+}
