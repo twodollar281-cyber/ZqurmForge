@@ -25,8 +25,8 @@ object InstalledVersionStore {
     fun installed(context: Context): List<String> {
         val versions = File(context.filesDir, "minecraft/versions")
         return versions.listFiles()?.filter { dir ->
-            dir.isDirectory && File(dir, "${'$'}{dir.name}.json").isFile &&
-                File(dir, "${'$'}{dir.name}.jar").isFile
+            dir.isDirectory && File(dir, "${dir.name}.json").isFile &&
+                File(dir, "${dir.name}.jar").isFile
         }?.map { it.name }?.sortedDescending().orEmpty()
     }
 }
