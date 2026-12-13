@@ -10,6 +10,7 @@
 
 #define LOG_TAG "ZqurmForge-Surface"
 #define TOUCH_QUEUE_CAPACITY 256
+#define KEY_QUEUE_CAPACITY 128
 
 static pthread_mutex_t surface_mutex = PTHREAD_MUTEX_INITIALIZER;
 static ANativeWindow *current_window = NULL;
@@ -21,6 +22,11 @@ static ZqurmTouchEvent touch_queue[TOUCH_QUEUE_CAPACITY];
 static uint32_t touch_head = 0;
 static uint32_t touch_tail = 0;
 
+static pthread_mutex_t key_mutex = PTHREAD_MUTEX_INITIALIZER;
+static ZqurmKeyEvent key_queue[KEY_QUEUE_CAPACITY];
+static uint32_t key_head = 0;
+static uint32_t key_tail = 0;
+
 static void push_touch(int32_t action, int32_t pointer_id, float x, float y, int64_t time_ms) {
     pthread_mutex_lock(&input_mutex);
     uint32_t next = (touch_head + 1U) % TOUCH_QUEUE_CAPACITY;
@@ -30,6 +36,16 @@ static void push_touch(int32_t action, int32_t pointer_id, float x, float y, int
     touch_queue[touch_head] = (ZqurmTouchEvent){action, pointer_id, x, y, time_ms};
     touch_head = next;
     pthread_mutex_unlock(&input_mutex);
+}
+
+static void push_key(int32_t action, int32_t key_code, int32_t unicode,
+                      int32_t meta_state, int64_t time_ms) {
+    pthread_mutex_lock(&key_mutex);
+    uint32_t next = (key_head + 1U) % KEY_QUEUE_CAPACITY;
+    if (next == key_tail) key_tail = (key_tail + 1U) % KEY_QUEUE_CAPACITY;
+    key_queue[key_head] = (ZqurmKeyEvent){action, key_code, unicode, meta_state, time_ms};
+    key_head = next;
+    pthread_mutex_unlock(&key_mutex);
 }
 
 ANativeWindow *zqurm_surface_acquire(void) {
@@ -50,6 +66,19 @@ int zqurm_surface_poll_touch(ZqurmTouchEvent *event_out) {
     *event_out = touch_queue[touch_tail];
     touch_tail = (touch_tail + 1U) % TOUCH_QUEUE_CAPACITY;
     pthread_mutex_unlock(&input_mutex);
+    return 1;
+}
+
+int zqurm_surface_poll_key(ZqurmKeyEvent *event_out) {
+    if (event_out == NULL) return 0;
+    pthread_mutex_lock(&key_mutex);
+    if (key_tail == key_head) {
+        pthread_mutex_unlock(&key_mutex);
+        return 0;
+    }
+    *event_out = key_queue[key_tail];
+    key_tail = (key_tail + 1U) % KEY_QUEUE_CAPACITY;
+    pthread_mutex_unlock(&key_mutex);
     return 1;
 }
 
@@ -95,6 +124,15 @@ Java_com_zqurmforge_launcher_NativeGameSurface_nativeQueueTouch(
     (void) env;
     (void) clazz;
     push_touch(action, pointer_id, x, y, event_time_ms);
+}
+
+JNIEXPORT void JNICALL
+Java_com_zqurmforge_launcher_NativeGameSurface_nativeQueueKey(
+    JNIEnv *env, jclass clazz, jint action, jint key_code,
+    jint unicode_code_point, jint meta_state, jlong event_time_ms) {
+    (void) env;
+    (void) clazz;
+    push_key(action, key_code, unicode_code_point, meta_state, event_time_ms);
 }
 
 JNIEXPORT jlong JNICALL
