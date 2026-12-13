@@ -1,10 +1,12 @@
 name: ZqurmForge Standalone Android APK
 
 on:
-  push:
-    branches: [ "main", "engine/**" ]
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
