@@ -36,7 +36,7 @@ text = gradle.read_text()
 
 text = text.replace(
     "plugins {\n    id 'com.android.application' version '9.3.1'\n}",
-    "plugins {\n    id 'com.android.application' version '9.3.1'\n    id 'org.jetbrains.kotlin.android'\n    id 'org.jetbrains.kotlin.plugin.compose'\n}"
+    "plugins {\n    id 'com.android.application' version '9.3.1'\n    id 'org.jetbrains.kotlin.plugin.compose'\n}"
 )
 text = text.replace('applicationId "org.angelauramc.amethyst"', 'applicationId "com.zqurmforge.launcher"')
 text = text.replace('"Amethyst (Debug)"', '"ZqurmForge"').replace('"Amethyst"', '"ZqurmForge"')
@@ -63,12 +63,20 @@ gradle.write_text(text)
 
 root_gradle = root / "build.gradle"
 root_text = root_gradle.read_text()
-if "org.jetbrains.kotlin.android" not in root_text:
+if "org.jetbrains.kotlin.plugin.compose" not in root_text:
     root_text = root_text.replace(
         "    id 'com.android.library' version '9.3.1' apply false",
-        "    id 'com.android.library' version '9.3.1' apply false\n    id 'org.jetbrains.kotlin.android' version '2.3.20' apply false\n    id 'org.jetbrains.kotlin.plugin.compose' version '2.3.20' apply false"
+        "    id 'com.android.library' version '9.3.1' apply false\n    id 'org.jetbrains.kotlin.plugin.compose' version '2.3.20' apply false"
     )
 root_gradle.write_text(root_text)
+
+# AGP 9 has built-in Kotlin support; do not apply the legacy kotlin-android plugin.
+properties = root / "gradle.properties"
+properties_text = properties.read_text()
+properties_text = properties_text.replace("android.builtInKotlin=false", "android.builtInKotlin=true")
+if "android.builtInKotlin=true" not in properties_text:
+    properties_text += "\nandroid.builtInKotlin=true\n"
+properties.write_text(properties_text)
 
 # The storage bootstrap must run first: it unpacks the bundled JREs/native components,
 # initializes Amethyst paths/preferences, and only then opens the ZqurmForge UI.
