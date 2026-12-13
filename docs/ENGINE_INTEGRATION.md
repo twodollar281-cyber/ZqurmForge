@@ -26,7 +26,7 @@ Upstream Pojav/Amethyst code is a technical reference only unless specific compo
 ## Not yet implemented — required before Minecraft can launch
 
 - [ ] Complete modern/legacy launch metadata normalization and compatibility tests across the supported version range.
-- [ ] Verify Java runtime download/extraction on physical ARM64 and x86 Android devices; the upstream release assets currently do not expose a pinned SHA-256 checksum.
+- [ ] Verify Java runtime download/extraction on physical ARM64 and x86 Android devices.
 - [ ] ABI-correct native library set. Mojang's standard Linux native classifiers are not Android ARM64 binaries; they must not be loaded as if they were.
 - [ ] Native library relocation/patching and extraction, including JNI dependencies.
 - [ ] LWJGL/GLFW Android surface and EGL/OpenGL renderer bridge.
