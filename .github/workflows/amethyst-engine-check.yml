@@ -1,4 +1,4 @@
-name: ZqurmForge Amethyst Runtime APK
+name: ZqurmForge Standalone Android APK
 
 on:
   push:
@@ -10,62 +10,26 @@ permissions:
   contents: read
 
 jobs:
-  build-zqurmforge-runtime:
+  build-standalone:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout ZqurmForge source
+      - name: Checkout ZqurmForge
         uses: actions/checkout@v4
-
-      - name: Checkout pinned Amethyst runtime and submodules
-        uses: actions/checkout@v4
-        with:
-          repository: AngelAuraMC/Amethyst-Android
-          ref: 9423d6054115767b56de7ed0b83ed18fc1eba3c2
-          path: amethyst
-          submodules: recursive
-
-      - name: Download upstream Java 8 runtime component
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: amethyst/app_pojavlauncher/src/main/assets/components/jre
-          workflow_conclusion: completed
-          repo: AngelAuraMC/angelauramc-openjdk-build
-          branch: buildjre8
-          name: jre8-pojav
-
-      - name: Set up JDK 8 compiler toolchain for MioLibPatcher
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '8'
-
-      - name: Set up JDK 21 (matches upstream Amethyst CI)
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
+          java-version: '17'
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-
-      - name: Overlay ZqurmForge UI and configure embedded runtime
-        env:
-          MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
+      - name: Build standalone ZqurmForge APK
         run: |
-          chmod +x scripts/prepare-amethyst-zqurmforge.sh
-          scripts/prepare-amethyst-zqurmforge.sh "$GITHUB_WORKSPACE/amethyst"
-
-      - name: Build ZqurmForge with embedded Amethyst runtime
-        working-directory: amethyst
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon :app_pojavlauncher:assembleDebug
-
-      - name: Upload ZqurmForge Minecraft launcher APK
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+      - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
-          name: ZqurmForge-Minecraft-launcher-debug
-          path: amethyst/app_pojavlauncher/build/outputs/apk/debug/*.apk
+          name: ZqurmForge-Standalone-Debug
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
