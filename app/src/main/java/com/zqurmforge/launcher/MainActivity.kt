@@ -19,6 +19,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleMicrosoftRedirect(intent)
+        LocalAccountStore.getPlayerName(this)?.takeIf { it.isNotBlank() }?.let { name ->
+            AmethystLocalAccountBridge.selectLocalAccount(this, name)
+        }
         setContent { ZqurmForgeApp() }
     }
 
@@ -118,6 +121,7 @@ private fun ZqurmForgeApp() {
                 onDismiss = { showLocalDialog = false },
                 onSave = { name ->
                     LocalAccountStore.savePlayerName(context, name)
+                    AmethystLocalAccountBridge.selectLocalAccount(context, name)
                     localName = name
                     accountMode = "Local"
                     showLocalDialog = false
