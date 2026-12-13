@@ -18,14 +18,15 @@ Upstream Pojav/Amethyst code is a technical reference only unless specific compo
 - [x] Metadata-driven launch-plan builder for classpath entries, main class, Java major version, modern/legacy game arguments, JVM arguments, missing-library diagnostics and native archive discovery.
 - [x] Recursive Mojang `inheritsFrom` metadata resolution, inherited library/argument merging and base client-JAR selection for derived versions.
 - [x] Mojang OS/architecture/feature rule evaluator.
-- [x] ZqurmForge-owned `EmbeddedMinecraftRuntime` interface. The default implementation explicitly reports unavailable and never launches an external app.
+- [x] ZqurmForge-owned `EmbeddedMinecraftRuntime` interface. The default implementation explicitly reports the missing renderer and never launches an external app.
+- [x] On-demand Android OpenJDK provisioning for Java 8/17/21/25 on supported ARM and x86 ABIs, with private storage, archive path checks, runtime release/architecture validation and install progress.
 - [x] PLAY validates the selected installation and prepares a launch plan, then reports the precise missing runtime status.
 - [x] Standalone CI build; no Amethyst application overlay.
 
 ## Not yet implemented — required before Minecraft can launch
 
 - [ ] Complete modern/legacy launch metadata normalization and compatibility tests across the supported version range.
-- [ ] Provisioning and extraction of Android-compatible Java 8/17/21 runtimes for each supported ABI.
+- [ ] Verify Java runtime download/extraction on physical ARM64 and x86 Android devices.
 - [ ] ABI-correct native library set. Mojang's standard Linux native classifiers are not Android ARM64 binaries; they must not be loaded as if they were.
 - [ ] Native library relocation/patching and extraction, including JNI dependencies.
 - [ ] LWJGL/GLFW Android surface and EGL/OpenGL renderer bridge.
@@ -36,7 +37,7 @@ Upstream Pojav/Amethyst code is a technical reference only unless specific compo
 - [ ] Fabric/Forge/NeoForge loader installation and regression tests.
 - [ ] Device-specific FPS, 1% lows, frame-time, thermal and memory benchmarks.
 
-## Launch contract
+## Runtime binary source\n\nJava runtime archives are downloaded on demand from the AngelAuraMC Android OpenJDK build releases: https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases. ZqurmForge does not bundle another launcher's APK or UI. Runtime archives are validated against their embedded Java release and architecture metadata; the upstream release assets do not currently provide a checksum used by this installer.\n\n## Launch contract
 
 The adapter accepts a launch plan and player profile, initializes the correct embedded Java runtime, resolves Android-native libraries and renderer, creates the game surface, launches the selected Minecraft main class, and reports progress, process state, exit code and crash-log path back to ZqurmForge. It must not start another launcher's Activity or depend on its user-facing UI.
 

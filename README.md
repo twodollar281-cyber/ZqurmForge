@@ -35,3 +35,8 @@ gradle :app:assembleDebug
 ## Legal
 
 Minecraft is a trademark of Mojang Studios/Microsoft. ZqurmForge is an independent, unofficial project and is not affiliated with Mojang or Microsoft. Do not distribute Minecraft game files. Users must provide legitimate game access and authenticate through supported official methods. Preserve all third-party license notices and comply with the licenses of any code or binaries that may later be adapted.
+
+
+## Third-party notices
+
+See [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) for runtime archive sources and dependency licensing notes.

@@ -73,7 +73,7 @@ object MinecraftInstaller {
                 // Native classifier archives are downloaded separately from the Java classpath.
                 // Android ARM devices still need ABI-specific patching before these can be loaded.
                 val nativeKey = library.optJSONObject("natives")?.optString("linux")
-                    ?.replace("\${arch}", if (System.getProperty("os.arch").contains("64")) "64" else "32")
+                    ?.replace("\${arch}", if (System.getProperty("os.arch").orEmpty().contains("64")) "64" else "32")
                 if (!nativeKey.isNullOrBlank()) {
                     downloads.optJSONObject("classifiers")?.optJSONObject(nativeKey)?.let { native ->
                         val relativePath = native.optString("path")

@@ -2,6 +2,8 @@ package com.zqurmforge.launcher
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
@@ -15,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.zqurmforge.core.InstalledVersionStore
+import com.zqurmforge.core.JavaRuntimeProvisioner
 import com.zqurmforge.core.LocalLaunchProfile
 import com.zqurmforge.core.MinecraftLaunchPlanBuilder
 import com.zqurmforge.core.RuntimeNotIntegrated
@@ -65,6 +68,10 @@ private fun ZqurmForgeApp() {
     var showLocalDialog by remember { mutableStateOf(localName.isBlank()) }
     var showRuntimeNotice by remember { mutableStateOf(false) }
     var runtimeNotice by remember { mutableStateOf("The embedded runtime is not ready.") }
+    var requiredJavaVersion by remember { mutableIntStateOf(17) }
+    var showJavaInstallAction by remember { mutableStateOf(false) }
+    var runtimeBusy by remember { mutableStateOf(false) }
+    val runtimeScope = rememberCoroutineScope()
 
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -105,6 +112,7 @@ private fun ZqurmForgeApp() {
                         }
                     },
                     onPlay = {
+                        showJavaInstallAction = false
                         val versionId = InstalledVersionStore.selected(context)
                         if (versionId.isBlank()) {
                             runtimeNotice = "Open VERSION VAULT, select a Minecraft version and install it first."
@@ -114,8 +122,15 @@ private fun ZqurmForgeApp() {
                             runCatching {
                                 val root = java.io.File(context.filesDir, "minecraft")
                                 val plan = MinecraftLaunchPlanBuilder.build(root, versionId, LocalLaunchProfile(localName))
+                                requiredJavaVersion = plan.javaMajorVersion
+                                val installedJava = JavaRuntimeProvisioner.findInstalled(context, plan.javaMajorVersion)
                                 val check = RuntimeNotIntegrated().check(plan.javaMajorVersion)
-                                runtimeNotice = "Selected: $versionId\nJava required: ${plan.javaMajorVersion}\nClasspath entries: ${plan.classPath.size}\nNative archives: ${plan.nativeLibraries.size}\nMissing dependencies: ${plan.missingLibraries.size}\nUnresolved arguments: ${plan.unresolvedPlaceholders.size}\n\n${check.message}"
+                                showJavaInstallAction = installedJava == null
+                                runtimeNotice = if (installedJava == null) {
+                                    "Selected: $versionId\nJava ${plan.javaMajorVersion} is required but is not installed. You can download the Android runtime now.\n\nClasspath entries: ${plan.classPath.size}\nMissing dependencies: ${plan.missingLibraries.size}"
+                                } else {
+                                    "Selected: $versionId\nJava ${plan.javaMajorVersion}: installed (${installedJava.architecture})\nClasspath entries: ${plan.classPath.size}\nMissing dependencies: ${plan.missingLibraries.size}\nUnresolved arguments: ${plan.unresolvedPlaceholders.size}\n\n${check.message}"
+                                }
                             }.onFailure { exception ->
                                 runtimeNotice = exception.localizedMessage ?: "Could not prepare Minecraft launch."
                             }
@@ -134,12 +149,43 @@ private fun ZqurmForgeApp() {
 
         if (showRuntimeNotice) {
             androidx.compose.material3.AlertDialog(
-                onDismissRequest = { showRuntimeNotice = false },
-                title = { androidx.compose.material3.Text("Runtime integration in progress") },
+                onDismissRequest = { if (!runtimeBusy) showRuntimeNotice = false },
+                title = { androidx.compose.material3.Text(if (runtimeBusy) "Installing Java runtime" else "ZqurmForge runtime status") },
                 text = { androidx.compose.material3.Text(runtimeNotice) },
                 confirmButton = {
-                    androidx.compose.material3.TextButton(onClick = { showRuntimeNotice = false }) {
-                        androidx.compose.material3.Text("GOT IT")
+                    androidx.compose.foundation.layout.Row {
+                        if (showJavaInstallAction && !runtimeBusy) {
+                            androidx.compose.material3.TextButton(onClick = {
+                                runtimeBusy = true
+                                runtimeScope.launch {
+                                    try {
+                                        val mainHandler = Handler(Looper.getMainLooper())
+                                        val installed = JavaRuntimeProvisioner.install(context, requiredJavaVersion) { progress ->
+                                            mainHandler.post {
+                                                val percent = if (progress.totalBytes > 0) {
+                                                    " — ${(progress.downloadedBytes * 100 / progress.totalBytes).coerceIn(0, 100)}%"
+                                                } else ""
+                                                runtimeNotice = progress.stage + percent
+                                            }
+                                        }
+                                        showJavaInstallAction = false
+                                        runtimeNotice = "Java ${installed.majorVersion} installed for ${installed.architecture}.\n\nMinecraft still cannot start: the Android renderer, native bridge, input/audio surface and in-app JVM adapter remain to be integrated."
+                                    } catch (exception: Exception) {
+                                        runtimeNotice = exception.localizedMessage ?: "Java runtime installation failed."
+                                    } finally {
+                                        runtimeBusy = false
+                                    }
+                                }
+                            }) {
+                                androidx.compose.material3.Text("INSTALL JAVA")
+                            }
+                        }
+                        androidx.compose.material3.TextButton(
+                            enabled = !runtimeBusy,
+                            onClick = { showRuntimeNotice = false }
+                        ) {
+                            androidx.compose.material3.Text(if (runtimeBusy) "INSTALLING…" else "CLOSE")
+                        }
                     }
                 }
             )
