@@ -135,27 +135,27 @@ Java_com_zqurmforge_launcher_NativeGameSurface_nativeQueueKey(
     push_key(action, key_code, unicode_code_point, meta_state, event_time_ms);
 }
 
-JNIEXPORT jlongArray JNICALL
-Java_com_zqurmforge_launcher_NativeGameSurface_nativePollKeyEvent(JNIEnv *env, jclass clazz) {
+JNIEXPORT jboolean JNICALL
+Java_com_zqurmforge_launcher_NativeGameSurface_nativePollKeyEvent(JNIEnv *env, jclass clazz, jlongArray output) {
     (void) clazz;
+    if (output == NULL || (*env)->GetArrayLength(env, output) < 5) return JNI_FALSE;
     ZqurmKeyEvent event;
-    if (!zqurm_surface_poll_key(&event)) return NULL;
+    if (!zqurm_surface_poll_key(&event)) return JNI_FALSE;
     jlong values[5] = {event.action, event.android_key_code, event.unicode_code_point,
                        event.meta_state, event.event_time_ms};
-    jlongArray result = (*env)->NewLongArray(env, 5);
-    if (result != NULL) (*env)->SetLongArrayRegion(env, result, 0, 5, values);
-    return result;
+    (*env)->SetLongArrayRegion(env, output, 0, 5, values);
+    return JNI_TRUE;
 }
 
-JNIEXPORT jdoubleArray JNICALL
-Java_com_zqurmforge_launcher_NativeGameSurface_nativePollTouchEvent(JNIEnv *env, jclass clazz) {
+JNIEXPORT jboolean JNICALL
+Java_com_zqurmforge_launcher_NativeGameSurface_nativePollTouchEvent(JNIEnv *env, jclass clazz, jdoubleArray output) {
     (void) clazz;
+    if (output == NULL || (*env)->GetArrayLength(env, output) < 5) return JNI_FALSE;
     ZqurmTouchEvent event;
-    if (!zqurm_surface_poll_touch(&event)) return NULL;
+    if (!zqurm_surface_poll_touch(&event)) return JNI_FALSE;
     jdouble values[5] = {event.action, event.pointer_id, event.x, event.y, (jdouble) event.event_time_ms};
-    jdoubleArray result = (*env)->NewDoubleArray(env, 5);
-    if (result != NULL) (*env)->SetDoubleArrayRegion(env, result, 0, 5, values);
-    return result;
+    (*env)->SetDoubleArrayRegion(env, output, 0, 5, values);
+    return JNI_TRUE;
 }
 
 JNIEXPORT jboolean JNICALL
