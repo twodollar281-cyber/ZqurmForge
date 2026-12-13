@@ -32,6 +32,7 @@ object JliJvmRunner {
             val arguments = JliLaunchCommandBuilder.build(plan, runtime, nativeDirectory)
             val exitCode = NativeJvmBridge.launch(
                 runtime.home.absolutePath,
+                plan.gameDirectory.absolutePath,
                 nativeDirectory.absolutePath,
                 arguments.toTypedArray()
             )
