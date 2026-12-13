@@ -19,9 +19,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleMicrosoftRedirect(intent)
-        LocalAccountStore.getPlayerName(this)?.takeIf { it.isNotBlank() }?.let { name ->
-            AmethystLocalAccountBridge.selectLocalAccount(this, name)
-        }
         setContent { ZqurmForgeApp() }
     }
 
@@ -62,6 +59,7 @@ private fun ZqurmForgeApp() {
     var accountMode by remember { mutableStateOf("Local") }
     var localName by remember { mutableStateOf(LocalAccountStore.getPlayerName(context).orEmpty()) }
     var showLocalDialog by remember { mutableStateOf(localName.isBlank()) }
+    var showRuntimeNotice by remember { mutableStateOf(false) }
 
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -101,9 +99,7 @@ private fun ZqurmForgeApp() {
                             AccountUiState.error = exception.localizedMessage ?: "Could not start Microsoft sign-in."
                         }
                     },
-                    onPlay = {
-                        context.startActivity(Intent().setClassName(context, "net.kdt.pojavlaunch.LauncherActivity"))
-                    },
+                    onPlay = { showRuntimeNotice = true },
                     onOpenVersions = { selectedTab = "Versions" },
                     onOpenMods = { selectedTab = "Mods" },
                     onOpenSettings = { selectedTab = "Settings" }
@@ -114,6 +110,19 @@ private fun ZqurmForgeApp() {
             }
         }
 
+        if (showRuntimeNotice) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showRuntimeNotice = false },
+                title = { androidx.compose.material3.Text("Runtime integration in progress") },
+                text = { androidx.compose.material3.Text("Your selected Minecraft versions stay inside ZqurmForge. The standalone Java runtime and direct game launch adapter are not connected yet, so no other launcher will be opened.") },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = { showRuntimeNotice = false }) {
+                        androidx.compose.material3.Text("GOT IT")
+                    }
+                }
+            )
+        }
+
         if (showLocalDialog) {
             LocalProfileDialog(
                 initialName = localName,
@@ -121,7 +130,6 @@ private fun ZqurmForgeApp() {
                 onDismiss = { showLocalDialog = false },
                 onSave = { name ->
                     LocalAccountStore.savePlayerName(context, name)
-                    AmethystLocalAccountBridge.selectLocalAccount(context, name)
                     localName = name
                     accountMode = "Local"
                     showLocalDialog = false
