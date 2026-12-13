@@ -14,6 +14,11 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
     @Volatile
     var onSurfaceReady: ((Boolean, Int, Int) -> Unit)? = null
 
+    @Volatile
+    var onRendererReady: ((Result<String>) -> Unit)? = null
+
+    private var eglRenderLoop: EglRenderLoop? = null
+
     init {
         holder.addCallback(this)
         isFocusable = true
@@ -26,6 +31,10 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
         val width = width.coerceAtLeast(1)
         val height = height.coerceAtLeast(1)
         NativeGameSurface.nativeSurfaceChanged(width, height)
+        eglRenderLoop?.stop()
+        eglRenderLoop = EglRenderLoop(holder.surface, onReady = { result ->
+            post { onRendererReady?.invoke(result) }
+        }).also { it.start() }
         onSurfaceReady?.invoke(true, width, height)
     }
 
@@ -35,6 +44,8 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
+        eglRenderLoop?.stop()
+        eglRenderLoop = null
         NativeGameSurface.nativeSetSurface(null)
         onSurfaceReady?.invoke(false, 0, 0)
     }
