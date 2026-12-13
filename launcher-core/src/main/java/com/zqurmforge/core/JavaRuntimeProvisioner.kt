@@ -45,7 +45,7 @@ object JavaRuntimeProvisioner {
         val java = File(home, "bin/java")
         if (!release.isFile || !java.isFile) return null
         val releaseText = runCatching { release.readText() }.getOrNull() ?: return null
-        val version = Regex("""JAVA_VERSION="([^"]+)"""").find(releaseText)?.groupValues?.get(1) ?: return null
+        val version = Regex("""JAVA_VERSION="([^"]+)""").find(releaseText)?.groupValues?.get(1) ?: return null
         return InstalledJavaRuntime(majorVersion, arch, home, java)
     }
 
@@ -78,9 +78,9 @@ object JavaRuntimeProvisioner {
             } ?: throw IllegalStateException("The downloaded Java archive has no usable runtime home.")
 
             val releaseText = File(home, "release").readText()
-            val version = Regex("""JAVA_VERSION="([^"]+)"""").find(releaseText)?.groupValues?.get(1)
+            val version = Regex("""JAVA_VERSION="([^"]+)""").find(releaseText)?.groupValues?.get(1)
                 ?: throw IllegalStateException("Java runtime release metadata is invalid.")
-            val osArch = Regex("""OS_ARCH="([^"]+)"""").find(releaseText)?.groupValues?.get(1).orEmpty()
+            val osArch = Regex("""OS_ARCH="([^"]+)""").find(releaseText)?.groupValues?.get(1).orEmpty()
             val expectedArch = if (arch == "arm64") "aarch64" else arch
             require(osArch.equals(expectedArch, ignoreCase = true)) {
                 "Downloaded Java runtime architecture mismatch: expected $expectedArch, received $osArch."
