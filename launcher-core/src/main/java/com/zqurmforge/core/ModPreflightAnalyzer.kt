@@ -135,7 +135,7 @@ object ModPreflightAnalyzer {
 
                 zip.getEntry("META-INF/mods.toml")?.let { entry ->
                     val text = zip.getInputStream(entry).bufferedReader().use { it.readText() }
-                    Regex("""modId\\s*=\\s*["']([^"']+)["']""")
+                    Regex("""modId\s*=\s*["']([^"']+)["']""")
                         .findAll(text)
                         .map { it.groupValues[1] }
                         .filter { it.isNotBlank() }
