@@ -20,3 +20,10 @@ LOCAL_SRC_FILES := zqurm_egl.c
 LOCAL_LDLIBS := -landroid -llog -lEGL -lGLESv3
 LOCAL_CFLAGS := -Wall -Wextra -Werror=return-type
 include $(BUILD_SHARED_LIBRARY)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := zqurm_glfw_input
+LOCAL_SRC_FILES := zqurm_glfw_input.c
+LOCAL_LDLIBS := -llog
+LOCAL_CFLAGS := -Wall -Wextra -Werror=return-type
+include $(BUILD_SHARED_LIBRARY)
