@@ -7,6 +7,17 @@ plugins {
 android {
     namespace = "com.zqurmforge.launcher"
     compileSdk = 35
+    ndkVersion = "27.3.13750724"
+    externalNativeBuild {
+        ndkBuild {
+            path = file("src/main/jni/Android.mk")
+        }
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 
     defaultConfig {
         applicationId = "com.zqurmforge.launcher"
@@ -14,6 +25,12 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
+        externalNativeBuild {
+            ndkBuild {
+                arguments += listOf("APP_SHORT_COMMANDS=true")
+            }
+        }
         buildConfigField("String", "MICROSOFT_CLIENT_ID", "\"${providers.gradleProperty("MICROSOFT_CLIENT_ID").orNull ?: ""}\"")
     }
 
