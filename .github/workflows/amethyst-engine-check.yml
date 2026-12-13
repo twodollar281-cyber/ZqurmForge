@@ -14,7 +14,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: AngelAuraMC/Amethyst-Android
-          ref: v3_openjdk
+          ref: 9423d6054115767b56de7ed0b83ed18fc1eba3c2
           path: amethyst
           submodules: recursive
 
