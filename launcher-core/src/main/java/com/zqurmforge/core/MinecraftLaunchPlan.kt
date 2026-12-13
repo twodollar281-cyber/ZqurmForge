@@ -131,12 +131,13 @@ object MinecraftLaunchPlanBuilder {
             when (val entry = source.get(index)) {
                 is String -> add(substitute(entry, values, unresolved))
                 is JSONObject -> {
-                    if (!MojangRules.isAllowed(entry.optJSONArray("rules"), "linux", hostArch())) continue
-                    when (val value = entry.opt("value")) {
-                        is String -> add(substitute(value, values, unresolved))
-                        is JSONArray -> for (i in 0 until value.length()) {
-                            val item = value.optString(i)
-                            if (item.isNotBlank()) add(substitute(item, values, unresolved))
+                    if (MojangRules.isAllowed(entry.optJSONArray("rules"), "linux", hostArch())) {
+                        when (val value = entry.opt("value")) {
+                            is String -> add(substitute(value, values, unresolved))
+                            is JSONArray -> for (i in 0 until value.length()) {
+                                val item = value.optString(i)
+                                if (item.isNotBlank()) add(substitute(item, values, unresolved))
+                            }
                         }
                     }
                 }
