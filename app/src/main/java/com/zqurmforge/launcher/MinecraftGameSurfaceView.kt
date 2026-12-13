@@ -17,7 +17,25 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
     @Volatile
     var onRendererReady: ((Result<String>) -> Unit)? = null
 
+    @Volatile
+    var onRenderFrame: ((Long) -> Unit)? = null
+
+    @Volatile
+    private var glfwInputAdapter: GlfwInputAdapter? = null
+    private var glfwInputSink: GlfwInputSink? = null
     private var eglRenderLoop: EglRenderLoop? = null
+
+    /** Attach after the patched GLFW layer has created its window and registered callback addresses. */
+    fun attachGlfwInput(sink: GlfwInputSink) {
+        glfwInputSink = sink
+        glfwInputAdapter = GlfwInputAdapter(sink)
+    }
+
+    fun detachGlfwInput() {
+        (glfwInputSink as? NativeGlfwCallbackSink)?.clear()
+        glfwInputAdapter = null
+        glfwInputSink = null
+    }
 
     init {
         holder.addCallback(this)
@@ -32,9 +50,15 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
         val height = height.coerceAtLeast(1)
         NativeGameSurface.nativeSurfaceChanged(width, height)
         eglRenderLoop?.stop()
-        eglRenderLoop = EglRenderLoop(holder.surface, onReady = { result ->
-            post { onRendererReady?.invoke(result) }
-        }).also { it.start() }
+        requestFocus()
+        eglRenderLoop = EglRenderLoop(
+            holder.surface,
+            onReady = { result -> post { onRendererReady?.invoke(result) } },
+            onFrame = { delta ->
+                glfwInputAdapter?.drain()
+                onRenderFrame?.invoke(delta)
+            }
+        ).also { it.start() }
         onSurfaceReady?.invoke(true, width, height)
     }
 
@@ -46,6 +70,7 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         eglRenderLoop?.stop()
         eglRenderLoop = null
+        detachGlfwInput()
         NativeGameSurface.nativeSetSurface(null)
         onSurfaceReady?.invoke(false, 0, 0)
     }
