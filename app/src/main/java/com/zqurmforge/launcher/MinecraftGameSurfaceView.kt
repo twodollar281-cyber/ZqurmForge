@@ -42,6 +42,12 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val action = event.actionMasked
+        if (event.pointerCount == 0) {
+            if (action == MotionEvent.ACTION_CANCEL) {
+                NativeGameSurface.nativeQueueTouch(action, -1, 0f, 0f, event.eventTime)
+            }
+            return true
+        }
         val index = event.actionIndex.coerceIn(0, event.pointerCount - 1)
         val pointerId = event.getPointerId(index)
         when (action) {
