@@ -41,6 +41,11 @@ class EglRenderLoop(
                 onReady(Result.failure(IllegalStateException("EGL context creation failed at stage $result")))
                 return
             }
+            val initialCurrent = NativeEglBridge.nativeMakeCurrent()
+            if (initialCurrent != 0) {
+                onReady(Result.failure(IllegalStateException("EGL make-current failed: 0x${initialCurrent.toString(16)}")))
+                return
+            }
             val renderer = NativeEglBridge.nativeGetRendererInfo()
             onReady(Result.success(renderer))
             var previousFrame = System.nanoTime()
@@ -54,8 +59,8 @@ class EglRenderLoop(
                     onReady(Result.failure(IllegalStateException("EGL make-current failed: 0x${currentResult.toString(16)}")))
                     break
                 }
-                onFrame(delta)
                 NativeEglBridge.nativeClear(0.025f, 0.035f, 0.05f, 1.0f)
+                onFrame(delta)
                 val swapResult = NativeEglBridge.nativeSwapBuffers()
                 if (swapResult != 0) {
                     onReady(Result.failure(IllegalStateException("EGL buffer swap failed: 0x${swapResult.toString(16)}")))
