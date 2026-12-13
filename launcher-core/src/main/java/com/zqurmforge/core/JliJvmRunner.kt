@@ -29,6 +29,7 @@ object JliJvmRunner {
             val runtime = JavaRuntimeProvisioner.findInstalled(context, plan.javaMajorVersion)
                 ?: throw IllegalStateException("Java ${plan.javaMajorVersion} is not installed for this Android ABI.")
             val nativeDirectory = File(plan.gameDirectory, "natives/${plan.versionId}")
+            NativeLibraryExtractor.extract(plan.nativeLibraries, nativeDirectory)
             val arguments = JliLaunchCommandBuilder.build(plan, runtime, nativeDirectory)
             val exitCode = NativeJvmBridge.launch(
                 runtime.home.absolutePath,
