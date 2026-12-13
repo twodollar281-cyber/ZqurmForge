@@ -28,6 +28,7 @@ KOTLIN
 python3 - "$AMETHYST_DIR" <<'PY'
 from pathlib import Path
 import sys
+import os
 
 root = Path(sys.argv[1])
 app = root / "app_pojavlauncher"
@@ -73,6 +74,14 @@ properties_text = properties.read_text()
 properties_text = properties_text.replace("android.builtInKotlin=false", "android.builtInKotlin=true")
 if "android.builtInKotlin=true" not in properties_text:
     properties_text += "\nandroid.builtInKotlin=true\n"
+# MioLibPatcher requires a Java 8 compiler toolchain while Gradle itself runs on JDK 21.
+jdk8_home = os.environ.get("JAVA_HOME_8_X64") or os.environ.get("JAVA_HOME_8")
+if jdk8_home:
+    properties_text = "\n".join(
+        line for line in properties_text.splitlines()
+        if not line.startswith("org.gradle.java.installations.paths=")
+    )
+    properties_text += f"\norg.gradle.java.installations.paths={jdk8_home}\n"
 properties.write_text(properties_text)
 
 # The storage bootstrap must run first: it unpacks the bundled JREs/native components,
