@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/utsname.h>
 
 #define LOG_TAG "ZqurmForge-JLI"
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
@@ -68,13 +69,27 @@ Java_com_zqurmforge_core_NativeJvmBridge_launch(
     }
     const int argc = (int) count + 1;
 
+    struct utsname machine_info;
+    char runtime_arch[64] = "";
+    if (uname(&machine_info) == 0) {
+        if (strcmp(machine_info.machine, "aarch64") == 0 || strcmp(machine_info.machine, "arm64") == 0) {
+            snprintf(runtime_arch, sizeof(runtime_arch), "aarch64");
+        } else if (strncmp(machine_info.machine, "arm", 3) == 0) {
+            snprintf(runtime_arch, sizeof(runtime_arch), "arm");
+        } else if (strcmp(machine_info.machine, "x86_64") == 0) {
+            snprintf(runtime_arch, sizeof(runtime_arch), "x86_64");
+        } else if (strcmp(machine_info.machine, "i686") == 0 || strcmp(machine_info.machine, "i386") == 0) {
+            snprintf(runtime_arch, sizeof(runtime_arch), "i386");
+        }
+    }
+
     char lib_path[8192];
     char path_value[8192];
     const char *old_path = getenv("LD_LIBRARY_PATH");
     snprintf(path_value, sizeof(path_value), "%s/bin:%s",
              java_home, getenv("PATH") != NULL ? getenv("PATH") : "");
-    snprintf(lib_path, sizeof(lib_path), "%s/lib/server:%s/lib:%s/lib/jli:%s%s%s",
-             java_home, java_home, java_home,
+    snprintf(lib_path, sizeof(lib_path), "%s/lib/%s/jli:%s/lib/%s:%s/lib/server:%s/lib:%s/lib/jli:%s%s%s",
+             java_home, runtime_arch, java_home, runtime_arch, java_home, java_home, java_home,
              native_dir != NULL ? native_dir : "",
              old_path != NULL && old_path[0] ? ":" : "",
              old_path != NULL ? old_path : "");
@@ -85,10 +100,15 @@ Java_com_zqurmforge_core_NativeJvmBridge_launch(
     if (native_dir != NULL) setenv("JAVA_LIBRARY_PATH", native_dir, 1);
 
     char libjli_path[4096];
-    snprintf(libjli_path, sizeof(libjli_path), "%s/lib/libjli.so", java_home);
-    void *handle = dlopen(libjli_path, RTLD_NOW | RTLD_GLOBAL);
-    if (handle == NULL) {
-        snprintf(libjli_path, sizeof(libjli_path), "%s/lib/jli/libjli.so", java_home);
+    void *handle = NULL;
+    const char *jli_candidates[] = {
+        "%s/lib/%s/jli/libjli.so",
+        "%s/lib/%s/libjli.so",
+        "%s/lib/jli/libjli.so",
+        "%s/lib/libjli.so"
+    };
+    for (size_t i = 0; i < sizeof(jli_candidates) / sizeof(jli_candidates[0]) && handle == NULL; i++) {
+        snprintf(libjli_path, sizeof(libjli_path), jli_candidates[i], java_home, runtime_arch);
         handle = dlopen(libjli_path, RTLD_NOW | RTLD_GLOBAL);
     }
     if (handle == NULL) {
