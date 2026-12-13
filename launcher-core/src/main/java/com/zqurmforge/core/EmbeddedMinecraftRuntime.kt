@@ -35,7 +35,7 @@ class RuntimeNotIntegrated : EmbeddedMinecraftRuntime {
         availability = RuntimeAvailability.MISSING_RENDERER,
         javaMajorVersion = javaMajorVersion,
         deviceAbi = android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),
-        message = "The Android LWJGL/GLFW renderer, Android-native library bridge, input/audio surface and in-app JVM launch adapter are not integrated yet."
+        message = "The in-app JLI bridge is implemented, but the Android LWJGL/GLFW renderer, ABI-correct native libraries, game surface, input/audio integration and end-to-end launch lifecycle are not integrated yet."
     )
 
     override suspend fun launch(plan: MinecraftLaunchPlan, profile: LocalLaunchProfile) =
