@@ -39,6 +39,40 @@ object NativeGlfwInputSource : GlfwInputSource {
     }
 }
 
+/**
+ * Sends translated Android input into callback addresses registered by the
+ * patched LWJGL GLFW backend. Registration must use GLFW callback addresses
+ * belonging to the current window and be cleared before that window is freed.
+ */
+class NativeGlfwCallbackSink : GlfwInputSink {
+    fun register(
+        glfwWindow: Long,
+        keyCallback: Long,
+        charCallback: Long,
+        cursorCallback: Long,
+        mouseButtonCallback: Long
+    ) {
+        require(glfwWindow != 0L) { "GLFW window pointer is null." }
+        NativeGlfwCallbacks.nativeRegisterCallbacks(
+            glfwWindow, keyCallback, charCallback, cursorCallback, mouseButtonCallback
+        )
+    }
+
+    fun clear() = NativeGlfwCallbacks.nativeClearCallbacks()
+
+    override fun key(key: Int, scancode: Int, action: Int, modifiers: Int) =
+        NativeGlfwCallbacks.nativeDispatchKey(key, scancode, action, modifiers)
+
+    override fun character(codePoint: Int) =
+        NativeGlfwCallbacks.nativeDispatchChar(codePoint)
+
+    override fun cursorPosition(x: Double, y: Double) =
+        NativeGlfwCallbacks.nativeDispatchCursor(x, y)
+
+    override fun mouseButton(button: Int, action: Int, modifiers: Int) =
+        NativeGlfwCallbacks.nativeDispatchMouseButton(button, action, modifiers)
+}
+
 class GlfwInputAdapter(
     private val sink: GlfwInputSink,
     private val source: GlfwInputSource = NativeGlfwInputSource
