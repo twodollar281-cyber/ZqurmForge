@@ -124,11 +124,11 @@ Java_com_zqurmforge_core_NativeJvmBridge_launch(
                         size_t length = (size_t) (end - start);
                         if (length > 0 && length < sizeof(full_version)) {
                             memcpy(full_version, start, length);
-                            full_version[length] = '\\0';
+                            full_version[length] = '\0';
                             size_t dot_length = strcspn(full_version, ".");
                             if (dot_length >= sizeof(dot_version)) dot_length = sizeof(dot_version) - 1;
                             memcpy(dot_version, full_version, dot_length);
-                            dot_version[dot_length] = '\\0';
+                            dot_version[dot_length] = '\0';
                             if (strncmp(full_version, "1.8", 3) == 0) {
                                 snprintf(dot_version, sizeof(dot_version), "1.8");
                             }
