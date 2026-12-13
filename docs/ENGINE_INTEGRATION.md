@@ -39,7 +39,9 @@ Upstream Pojav/Amethyst code is a technical reference only unless specific compo
 
 ## Runtime binary source
 
-Java runtime archives are downloaded on demand from the AngelAuraMC Android OpenJDK build releases: https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases. ZqurmForge does not bundle another launcher's APK or UI. Runtime archives are validated against their embedded Java release and architecture metadata; the installer validates the embedded Java version/architecture and checks the pinned SHA-256 digest before extraction.\n\n## Launch contract
+Java runtime archives are downloaded on demand from the AngelAuraMC Android OpenJDK build releases: https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases. ZqurmForge does not bundle another launcher's APK or UI. Runtime archives are validated against their embedded Java release and architecture metadata; the installer validates the embedded Java version/architecture and checks the pinned SHA-256 digest before extraction.
+
+## Launch contract
 
 The adapter accepts a launch plan and player profile, initializes the correct embedded Java runtime, resolves Android-native libraries and renderer, creates the game surface, launches the selected Minecraft main class, and reports progress, process state, exit code and crash-log path back to ZqurmForge. It must not start another launcher's Activity or depend on its user-facing UI.
 
