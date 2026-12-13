@@ -169,7 +169,7 @@ private fun ZqurmForgeApp() {
                                             }
                                         }
                                         showJavaInstallAction = false
-                                        runtimeNotice = "Java ${installed.majorVersion} installed for ${installed.architecture}.\n\nMinecraft still cannot start: the Android renderer, native bridge, input/audio surface and in-app JVM adapter remain to be integrated."
+                                        runtimeNotice = "Java ${installed.majorVersion} installed for ${installed.architecture}.\n\nMinecraft still cannot start yet: the JLI bridge exists, but the Android renderer, ABI-correct native libraries, game surface and input/audio integration are still missing."
                                     } catch (exception: Exception) {
                                         runtimeNotice = exception.localizedMessage ?: "Java runtime installation failed."
                                     } finally {
