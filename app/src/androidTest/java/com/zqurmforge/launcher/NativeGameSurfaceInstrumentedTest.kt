@@ -4,7 +4,7 @@ import android.graphics.SurfaceTexture
 import android.view.Surface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -19,7 +19,7 @@ class NativeGameSurfaceInstrumentedTest {
             NativeGameSurface.nativeSetSurface(surface)
             NativeGameSurface.nativeSurfaceChanged(800, 600)
 
-            assertNotEquals(0L, NativeGameSurface.nativeGetSurfacePointer())
+            org.junit.Assert.assertTrue(NativeGameSurface.nativeHasSurface())
             assertArrayEquals(intArrayOf(800, 600), NativeGameSurface.nativeGetSurfaceSize())
         } finally {
             NativeGameSurface.nativeSetSurface(null)
@@ -31,6 +31,6 @@ class NativeGameSurfaceInstrumentedTest {
 
     private fun assertEqualsZeroSurface() {
         assertArrayEquals(intArrayOf(0, 0), NativeGameSurface.nativeGetSurfaceSize())
-        org.junit.Assert.assertEquals(0L, NativeGameSurface.nativeGetSurfacePointer())
+        org.junit.Assert.assertFalse(NativeGameSurface.nativeHasSurface())
     }
 }
