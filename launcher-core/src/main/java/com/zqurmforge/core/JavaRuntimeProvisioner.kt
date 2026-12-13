@@ -46,6 +46,11 @@ object JavaRuntimeProvisioner {
         if (!release.isFile || !java.isFile) return null
         val releaseText = runCatching { release.readText() }.getOrNull() ?: return null
         val version = Regex("""JAVA_VERSION="([^"]+)""").find(releaseText)?.groupValues?.get(1) ?: return null
+        val detectedMajor = if (version.startsWith("1.8")) 8 else version.substringBefore('.').toIntOrNull()
+        if (detectedMajor != majorVersion) return null
+        val osArch = Regex("""OS_ARCH="([^"]+)""").find(releaseText)?.groupValues?.get(1).orEmpty()
+        val expectedArch = if (arch == "arm64") "aarch64" else arch
+        if (!osArch.equals(expectedArch, ignoreCase = true)) return null
         return InstalledJavaRuntime(majorVersion, arch, home, java)
     }
 
