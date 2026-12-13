@@ -48,6 +48,18 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
             MotionEvent.ACTION_DOWN,
             MotionEvent.ACTION_POINTER_DOWN,
             MotionEvent.ACTION_MOVE,
+            MotionEvent.ACTION_MOVE -> {
+                for (pointer in 0 until event.pointerCount) {
+                    NativeGameSurface.nativeQueueTouch(
+                        action,
+                        event.getPointerId(pointer),
+                        event.getX(pointer),
+                        event.getY(pointer),
+                        event.eventTime
+                    )
+                }
+                return true
+            }
             MotionEvent.ACTION_POINTER_UP,
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
@@ -64,5 +76,4 @@ class MinecraftGameSurfaceView(context: Context) : SurfaceView(context), Surface
         return true
     }
 
-    override fun onCheckIsTextEditor(): Boolean = true
 }
