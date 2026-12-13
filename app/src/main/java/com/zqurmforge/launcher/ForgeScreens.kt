@@ -702,7 +702,7 @@ private fun forgeVersionIcon(version: MinecraftVersion): androidx.compose.ui.gra
     version.type == "old_alpha" -> Icons.Default.Archive
     version.type == "old_beta" -> Icons.Default.Science
     version.type == "snapshot" -> Icons.Default.Terminal
-    else -> Icons.Default.Cube
+    else -> Icons.Default.ViewInAr
 }
 
 @Composable
