@@ -106,6 +106,7 @@ internal fun ForgeHomeScreen(
     authError: String?,
     onEditLocal: () -> Unit,
     onSignIn: () -> Unit,
+    onPlay: () -> Unit,
     onOpenVersions: () -> Unit,
     onOpenMods: () -> Unit,
     onOpenSettings: () -> Unit
@@ -210,13 +211,12 @@ internal fun ForgeHomeScreen(
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         Button(
-                            onClick = {},
-                            enabled = false,
+                            onClick = onPlay,
                             shape = RoundedCornerShape(13.dp),
                             contentPadding = PaddingValues(horizontal = 17.dp, vertical = 12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                disabledContainerColor = ForgePalette.lime,
-                                disabledContentColor = Color(0xFF18200F)
+                                containerColor = ForgePalette.lime,
+                                contentColor = Color(0xFF18200F)
                             )
                         ) {
                             Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(17.dp))
@@ -224,8 +224,8 @@ internal fun ForgeHomeScreen(
                             Text("PLAY", fontWeight = FontWeight.Black, fontSize = 11.sp, letterSpacing = 1.sp)
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("ENGINE INTEGRATION", color = ForgePalette.amber, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = .9.sp)
-                            Text("The game runtime is next.", color = ForgePalette.text.copy(alpha = .68f), fontSize = 9.sp)
+                            Text("AMETHYST ENGINE", color = ForgePalette.jade, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = .9.sp)
+                            Text("Choose a version and launch.", color = ForgePalette.text.copy(alpha = .68f), fontSize = 9.sp)
                         }
                     }
                 }
@@ -950,12 +950,12 @@ internal fun ForgeSettingsScreen(ram: Float, onRamChange: (Float) -> Unit, modif
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("AMETHYST BRIDGE", color = ForgePalette.text, fontSize = 11.sp, fontWeight = FontWeight.Black)
                         Spacer(Modifier.weight(1f))
-                        ForgePill("NOT CONNECTED", ForgePalette.amber)
+                        ForgePill("PACKAGED", ForgePalette.jade)
                     }
                     ForgeStatusStep("Launcher interface", true)
                     ForgeStatusStep("Version metadata and downloads", true)
-                    ForgeStatusStep("Java runtime and native libraries", false)
-                    ForgeStatusStep("Game process and renderer", false)
+                    ForgeStatusStep("Java runtime and native libraries bundled", true)
+                    ForgeStatusStep("First launch on a physical device", false)
                 }
             }
         }
