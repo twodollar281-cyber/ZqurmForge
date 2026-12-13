@@ -91,6 +91,8 @@ object MinecraftLaunchPlanBuilder {
             "user_properties" to "{}",
             "launcher_name" to "ZqurmForge",
             "launcher_version" to "0.1.0",
+            "classpath_separator" to File.pathSeparator,
+            "library_directory" to File(gameRoot, "libraries").absolutePath,
             "clientid" to "",
             "auth_xuid" to "",
             "resolution_width" to width.toString(),
@@ -149,7 +151,7 @@ object MinecraftLaunchPlanBuilder {
         if (raw.isBlank()) return emptyList()
         val tokens = Regex("""[^\"\s]+|"(?:\\.|[^"])*"|'(?:\\.|[^'])*'""")
             .findAll(raw).map { it.value.trim('"', '\'') }
-        return tokens.map { substitute(it, values, unresolved) }
+        return tokens.map { substitute(it, values, unresolved) }.toList()
     }
 
     private fun substitute(value: String, values: Map<String, String>, unresolved: MutableSet<String>): String {
