@@ -40,7 +40,7 @@ object MinecraftVersionMetadataResolver {
         throw IllegalStateException("Minecraft version inheritance exceeds 16 levels.")
     }
 
-    private fun merge(chain: List<Pair<String, JSONObject>>): JSONObject {
+    internal fun merge(chain: List<Pair<String, JSONObject>>): JSONObject {
         require(chain.isNotEmpty()) { "No Minecraft version metadata was resolved." }
         // The chain is requested -> parent -> base. Merge from base toward requested.
         var merged = JSONObject(chain.last().second.toString())
