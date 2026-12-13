@@ -14,6 +14,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import com.zqurmforge.core.InstalledVersionStore
+import com.zqurmforge.core.LocalLaunchProfile
+import com.zqurmforge.core.MinecraftLaunchPlanBuilder
+import com.zqurmforge.core.RuntimeNotIntegrated
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
