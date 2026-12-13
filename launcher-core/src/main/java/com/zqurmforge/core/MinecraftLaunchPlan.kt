@@ -182,7 +182,7 @@ object MojangRules {
                 (os.optString("version").let { it.isBlank() || runCatching { Regex(it).containsMatchIn(System.getProperty("os.version").orEmpty()) }.getOrDefault(false) })
             val requiredFeatures = rule.optJSONObject("features")
             val featuresMatch = requiredFeatures == null || requiredFeatures.keys().asSequence().all { key ->
-                features[key] == requiredFeatures.optBoolean(key)
+                (features[key] ?: false) == requiredFeatures.optBoolean(key)
             }
             if (osMatches && featuresMatch) allowed = rule.optString("action") == "allow"
         }
