@@ -18,8 +18,11 @@ Upstream Pojav/Amethyst code is a technical reference only unless specific compo
 - [x] Metadata-driven launch-plan builder for classpath entries, main class, Java major version, modern/legacy game arguments, JVM arguments, missing-library diagnostics and native archive discovery.
 - [x] Recursive Mojang `inheritsFrom` metadata resolution, inherited library/argument merging and base client-JAR selection for derived versions.
 - [x] Mojang OS/architecture/feature rule evaluator.
+- [x] Shell-free JVM command builder with classpath, game arguments, runtime paths and unresolved-placeholder guards.
 - [x] ZqurmForge-owned `EmbeddedMinecraftRuntime` interface. The default implementation explicitly reports the missing renderer and never launches an external app.
 - [x] On-demand Android OpenJDK provisioning for Java 8/17/21/25 on supported ARM and x86 ABIs, with private storage, archive path checks, runtime release/architecture validation and install progress.
+- [x] ZqurmForge-owned Android NDK shared library exposing an in-process JNI bridge to the provisioned OpenJDK JLI_Launch entrypoint; ABI builds are part of CI.
+- [x] JLI runner wrapper that validates the resolved plan and invokes the native bridge without shell execution or external launcher Activities.
 - [x] PLAY validates the selected installation and prepares a launch plan, then reports the precise missing runtime status.
 - [x] Standalone CI build; no Amethyst application overlay.
 
@@ -31,8 +34,8 @@ Upstream Pojav/Amethyst code is a technical reference only unless specific compo
 - [ ] Native library relocation/patching and extraction, including JNI dependencies.
 - [ ] LWJGL/GLFW Android surface and EGL/OpenGL renderer bridge.
 - [ ] Touch controls, keyboard/gamepad input and audio bridge.
-- [ ] Runtime process/JNI bootstrap and lifecycle handling hosted by ZqurmForge.
-- [ ] Complete game/JVM argument substitution, logging, crash reporting and exit-code handling.
+- [ ] Wire the JLI runner to the Android game surface lifecycle and validate runtime library loading on physical ARM64 hardware.
+- [ ] Complete runtime stdout/stderr capture, crash reporting, lifecycle cancellation and exit-code presentation in the UI.
 - [ ] First vanilla world launch verified on a physical ARM64 Android device.
 - [ ] Fabric/Forge/NeoForge loader installation and regression tests.
 - [ ] Device-specific FPS, 1% lows, frame-time, thermal and memory benchmarks.
