@@ -104,9 +104,11 @@ object MinecraftLaunchPlanBuilder {
             "resolution_height" to height.toString()
         )
         val unresolved = linkedSetOf<String>()
-        val gameArgs = metadata.optJSONObject("arguments")?.optJSONArray("game")?.let {
+        val modernGameArgs = metadata.optJSONObject("arguments")?.optJSONArray("game")?.let {
             flattenArguments(it, substitutions, unresolved)
-        } ?: legacyArguments(metadata.optString("minecraftArguments"), substitutions, unresolved)
+        }
+        val legacyGameArgs = legacyArguments(metadata.optString("minecraftArguments"), substitutions, unresolved)
+        val gameArgs = if (modernGameArgs != null) legacyGameArgs + modernGameArgs else legacyGameArgs
         val jvmArgs = metadata.optJSONObject("arguments")?.optJSONArray("jvm")?.let {
             flattenArguments(it, substitutions + mapOf(
                 "classpath" to classPath.joinToString(File.pathSeparator) { file -> file.absolutePath },
