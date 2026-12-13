@@ -112,7 +112,7 @@ Java_com_zqurmforge_core_NativeJvmBridge_launch(
     };
     for (size_t i = 0; i < sizeof(jli_candidates) / sizeof(jli_candidates[0]) && handle == NULL; i++) {
         snprintf(libjli_path, sizeof(libjli_path), jli_candidates[i], java_home, runtime_arch);
-        handle = dlopen(libjli_path, RTLD_NOW | RTLD_GLOBAL);
+        handle = dlopen(libjli_path, RTLD_LAZY | RTLD_GLOBAL);
     }
     if (handle == NULL) {
         LOGE("Unable to load libjli: %s", dlerror());
