@@ -1,4 +1,4 @@
-name: Amethyst Engine Compatibility Check
+name: ZqurmForge Amethyst Runtime APK
 
 on:
   push:
@@ -10,10 +10,13 @@ permissions:
   contents: read
 
 jobs:
-  build-amethyst:
+  build-zqurmforge-runtime:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Amethyst with submodules
+      - name: Checkout ZqurmForge source
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned Amethyst runtime and submodules
         uses: actions/checkout@v4
         with:
           repository: AngelAuraMC/Amethyst-Android
@@ -36,16 +39,23 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Build upstream Android launcher
+      - name: Overlay ZqurmForge UI and configure embedded runtime
+        env:
+          MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
+        run: |
+          chmod +x scripts/prepare-amethyst-zqurmforge.sh
+          scripts/prepare-amethyst-zqurmforge.sh "$GITHUB_WORKSPACE/amethyst"
+
+      - name: Build ZqurmForge with embedded Amethyst runtime
         working-directory: amethyst
         run: |
           chmod +x gradlew
-          ./gradlew :app_pojavlauncher:assembleDebug
+          ./gradlew --no-daemon :app_pojavlauncher:assembleDebug
 
-      - name: Upload upstream compatibility APK
+      - name: Upload ZqurmForge Minecraft launcher APK
         uses: actions/upload-artifact@v4
         with:
-          name: amethyst-upstream-compatibility-apk
+          name: ZqurmForge-Minecraft-launcher-debug
           path: amethyst/app_pojavlauncher/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
