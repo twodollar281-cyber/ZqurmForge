@@ -45,8 +45,6 @@ text = text.replace("'org.angelauramc.amethyst.scoped.gamefolder.debug'", "'com.
 text = text.replace("'org.angelauramc.amethyst.scoped.controlfolder.debug'", "'com.zqurmforge.launcher.scoped.controlfolder.debug'")
 text = text.replace("'org.angelauramc.amethyst.scoped.gamefolder'", "'com.zqurmforge.launcher.scoped.gamefolder'")
 text = text.replace("'org.angelauramc.amethyst.scoped.controlfolder'", "'com.zqurmforge.launcher.scoped.controlfolder'")
-text = text.replace("sourceCompatibility JavaVersion.VERSION_1_8", "sourceCompatibility JavaVersion.VERSION_17")
-text = text.replace("targetCompatibility JavaVersion.VERSION_1_8", "targetCompatibility JavaVersion.VERSION_17")
 text = text.replace("        prefab true\n        buildConfig true", "        prefab true\n        buildConfig true\n        compose true")
 compose_deps = """    implementation platform('androidx.compose:compose-bom:2024.10.01')
     implementation 'androidx.activity:activity-compose:1.9.3'
