@@ -146,7 +146,7 @@ Java_com_zqurmforge_launcher_NativeEglBridge_nativeGetRendererInfo(JNIEnv *env, 
     const GLubyte *renderer = glGetString(GL_RENDERER);
     const GLubyte *version = glGetString(GL_VERSION);
     char info[1024];
-    snprintf(info, sizeof(info), "Vendor: %s\\nRenderer: %s\\nOpenGL: %s",
+    snprintf(info, sizeof(info), "Vendor: %s\nRenderer: %s\nOpenGL: %s",
              vendor != NULL ? (const char *) vendor : "unknown",
              renderer != NULL ? (const char *) renderer : "unknown",
              version != NULL ? (const char *) version : "unknown");
