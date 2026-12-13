@@ -24,6 +24,16 @@ jobs:
           path: amethyst
           submodules: recursive
 
+      - name: Download upstream Java 8 runtime component
+        uses: dawidd6/action-download-artifact@v9
+        with:
+          workflow: build.yml
+          path: amethyst/app_pojavlauncher/src/main/assets/components/jre
+          workflow_conclusion: completed
+          repo: AngelAuraMC/angelauramc-openjdk-build
+          branch: buildjre8
+          name: jre8-pojav
+
       - name: Set up JDK 21 (matches upstream Amethyst CI)
         uses: actions/setup-java@v4
         with:
