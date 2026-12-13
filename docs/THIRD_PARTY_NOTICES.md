@@ -4,7 +4,7 @@
 
 ZqurmForge can download Android-compiled OpenJDK runtime archives on demand from the public release assets of [AngelAuraMC/angelauramc-openjdk-build](https://github.com/AngelAuraMC/angelauramc-openjdk-build). These archives are not bundled in the ZqurmForge APK. The upstream project and each archive's applicable OpenJDK licensing/copyright notices remain authoritative; users should consult the upstream repository before redistribution.
 
-ZqurmForge validates the extracted runtime's embedded Java version and architecture metadata. The current upstream release assets do not expose a checksum that this installer can pin, so archive integrity is not independently cryptographically verified by ZqurmForge yet.
+ZqurmForge validates the extracted runtime's embedded Java version and architecture metadata. ZqurmForge pins the SHA-256 digest published by the GitHub Releases API for each supported Java/ABI archive and rejects mismatches before extraction. Pins must be reviewed and updated deliberately when upstream release assets change.
 
 ## Java archive extraction dependencies
 
