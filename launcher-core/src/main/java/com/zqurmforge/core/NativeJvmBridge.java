@@ -8,5 +8,5 @@ public final class NativeJvmBridge {
 
     private NativeJvmBridge() {}
 
-    public static native int launch(String javaHome, String nativeDirectory, String[] arguments);
+    public static native int launch(String javaHome, String gameDirectory, String nativeDirectory, String[] arguments);
 }
