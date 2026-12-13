@@ -17,9 +17,31 @@ interface GlfwInputSink {
     fun mouseButton(button: Int, action: Int, modifiers: Int)
 }
 
+interface GlfwInputSource {
+    fun pollKey(output: LongArray): Boolean
+    fun pollTouch(output: DoubleArray): Boolean
+}
+
+object NativeGlfwInputSource : GlfwInputSource {
+    private val touchEvent = DoubleArray(5)
+    private val keyEvent = LongArray(5)
+
+    override fun pollKey(output: LongArray): Boolean {
+        if (!NativeGameSurface.nativePollKeyEvent(keyEvent)) return false
+        keyEvent.copyInto(output)
+        return true
+    }
+
+    override fun pollTouch(output: DoubleArray): Boolean {
+        if (!NativeGameSurface.nativePollTouchEvent(touchEvent)) return false
+        touchEvent.copyInto(output)
+        return true
+    }
+}
+
 class GlfwInputAdapter(
     private val sink: GlfwInputSink,
-    private val surface: NativeGameSurface = NativeGameSurface
+    private val source: GlfwInputSource = NativeGlfwInputSource
 ) {
     private val touchEvent = DoubleArray(5)
     private val keyEvent = LongArray(5)
@@ -30,11 +52,11 @@ class GlfwInputAdapter(
     fun drain(maxEvents: Int = 512): Int {
         require(maxEvents > 0)
         var count = 0
-        while (count < maxEvents && surface.nativePollKeyEvent(keyEvent)) {
+        while (count < maxEvents && source.pollKey(keyEvent)) {
             dispatchKey()
             count++
         }
-        while (count < maxEvents && surface.nativePollTouchEvent(touchEvent)) {
+        while (count < maxEvents && source.pollTouch(touchEvent)) {
             dispatchTouch()
             count++
         }
