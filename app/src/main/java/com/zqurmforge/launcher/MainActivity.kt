@@ -110,6 +110,7 @@ private fun ZqurmForgeApp() {
                         }
                     },
                     onPlay = {
+                        showJavaInstallAction = false
                         val versionId = InstalledVersionStore.selected(context)
                         if (versionId.isBlank()) {
                             runtimeNotice = "Open VERSION VAULT, select a Minecraft version and install it first."
