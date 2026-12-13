@@ -83,13 +83,13 @@ object NativeLibraryExtractor {
 
     private fun safeEntry(raw: String): String? {
         if (raw.isBlank()) return null
-        require(!raw.startsWith("/") && !raw.startsWith("\\\\")) {
+        require(!raw.startsWith("/") && !raw.startsWith("\\")) {
             "Unsafe path in Minecraft native archive."
         }
         require(!Regex("^[A-Za-z]:").containsMatchIn(raw)) {
             "Unsafe path in Minecraft native archive."
         }
-        val parts = raw.replace('\\\\', '/').split('/')
+        val parts = raw.replace('\\', '/').split('/')
         require(parts.none { it == ".." }) {
             "Unsafe path in Minecraft native archive."
         }
