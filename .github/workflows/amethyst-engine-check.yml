@@ -34,6 +34,12 @@ jobs:
           branch: buildjre8
           name: jre8-pojav
 
+      - name: Set up JDK 8 compiler toolchain for MioLibPatcher
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
       - name: Set up JDK 21 (matches upstream Amethyst CI)
         uses: actions/setup-java@v4
         with:
