@@ -42,11 +42,9 @@ object MinecraftVersionMetadataResolver {
 
     private fun merge(chain: List<Pair<String, JSONObject>>): JSONObject {
         require(chain.isNotEmpty()) { "No Minecraft version metadata was resolved." }
+        // The chain is requested -> parent -> base. Merge from base toward requested.
         var merged = JSONObject(chain.last().second.toString())
         var clientJarId = chain.last().first
-        val childFirst = chain.asReversed()
-        // The chain is requested -> parent -> base. Merge from base toward requested.
-        merged = JSONObject(chain.last().second.toString())
         for ((id, child) in chain.dropLast(1).asReversed()) {
             val next = JSONObject(merged.toString())
             val keys = child.keys()
