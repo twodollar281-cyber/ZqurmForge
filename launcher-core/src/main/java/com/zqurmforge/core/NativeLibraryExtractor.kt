@@ -89,7 +89,8 @@ object NativeLibraryExtractor {
         require(!Regex("^[A-Za-z]:").containsMatchIn(raw)) {
             "Unsafe path in Minecraft native archive."
         }
-        val parts = raw.replace('\\', '/').split('/')
+        require(!raw.contains(92.toChar())) { "Unsafe path in Minecraft native archive." }
+        val parts = raw.split('/')
         require(parts.none { it == ".." }) {
             "Unsafe path in Minecraft native archive."
         }
