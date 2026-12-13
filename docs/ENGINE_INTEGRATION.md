@@ -23,6 +23,7 @@ Upstream Pojav/Amethyst code is a technical reference only unless specific compo
 - [x] On-demand Android OpenJDK provisioning for Java 8/17/21/25 on supported ARM and x86 ABIs, with private storage, archive path checks, runtime release/architecture validation and install progress.
 - [x] ZqurmForge-owned Android NDK shared library exposing an in-process JNI bridge to the provisioned OpenJDK JLI_Launch entrypoint; ABI builds are part of CI.
 - [x] JLI runner wrapper that validates the resolved plan and invokes the native bridge without shell execution or external launcher Activities.
+- [x] ZIP-safe native archive staging utility with path-traversal rejection and extraction-size limits; it is not wired to Mojang's desktop-native classifiers.
 - [x] PLAY validates the selected installation and prepares a launch plan, then reports the precise missing runtime status.
 - [x] Standalone CI build; no Amethyst application overlay.
 
@@ -31,7 +32,7 @@ Upstream Pojav/Amethyst code is a technical reference only unless specific compo
 - [ ] Complete modern/legacy launch metadata normalization and compatibility tests across the supported version range.
 - [ ] Verify Java runtime download/extraction on physical ARM64 and x86 Android devices.
 - [ ] ABI-correct native library set. Mojang's standard Linux native classifiers are not Android ARM64 binaries; they must not be loaded as if they were.
-- [ ] Native library relocation/patching and extraction, including JNI dependencies.
+- [ ] Android ABI-correct native library set and relocation/patching, including JNI dependencies. The ZIP staging helper must only receive Android-built binaries; Mojang Linux classifier archives are not Android natives.
 - [ ] LWJGL/GLFW Android surface and EGL/OpenGL renderer bridge.
 - [ ] Touch controls, keyboard/gamepad input and audio bridge.
 - [ ] Wire the JLI runner to the Android game surface lifecycle and validate runtime library loading on physical ARM64 hardware.
