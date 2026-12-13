@@ -18,6 +18,6 @@ public final class NativeGameSurface {
     public static native void nativeQueueKey(int action, int androidKeyCode, int unicodeCodePoint, int metaState, long eventTimeMs);
     public static native long[] nativePollKeyEvent();
     public static native double[] nativePollTouchEvent();
-    public static native long nativeGetSurfacePointer();
+    public static native boolean nativeHasSurface();
     public static native int[] nativeGetSurfaceSize();
 }
