@@ -33,6 +33,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Run launcher-core unit tests
+        run: gradle --no-daemon :launcher-core:testDebugUnitTest
+
       - name: Build debug APK
         env:
           MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}

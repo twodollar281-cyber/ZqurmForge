@@ -21,6 +21,7 @@ data class MinecraftLaunchPlan(
     val jvmArguments: List<String>,
     val assetIndexId: String?,
     val nativeLibraries: List<File>,
+    val missingLibraries: List<String>,
     val unresolvedPlaceholders: Set<String>
 )
 
@@ -42,15 +43,18 @@ object MinecraftLaunchPlanBuilder {
             "Local Minecraft names must be 1–16 letters, digits or underscores."
         }
         val versionDir = File(gameRoot, "versions/$versionId")
-        val metadataFile = File(versionDir, "$versionId.json")
+        val resolvedFile = File(versionDir, "$versionId.zqurm.json")
+        val metadataFile = if (resolvedFile.isFile) resolvedFile else File(versionDir, "$versionId.json")
         require(metadataFile.isFile) { "Version $versionId is not installed." }
         val metadata = JSONObject(metadataFile.readText(Charsets.UTF_8))
-        val clientJar = File(versionDir, "$versionId.jar")
-        require(clientJar.isFile) { "The client JAR for $versionId is missing." }
+        val clientJarId = metadata.optString("zqurmClientJarId", versionId)
+        val clientJar = File(gameRoot, "versions/$clientJarId/$clientJarId.jar")
+        require(clientJar.isFile) { "The client JAR for $clientJarId is missing." }
 
         val libraries = metadata.optJSONArray("libraries") ?: JSONArray()
         val classPath = mutableListOf<File>()
         val nativeLibraries = mutableListOf<File>()
+        val missingLibraries = mutableListOf<String>()
         for (index in 0 until libraries.length()) {
             val library = libraries.getJSONObject(index)
             if (!MojangRules.isAllowed(library.optJSONArray("rules"), "linux", hostArch())) continue
@@ -60,7 +64,7 @@ object MinecraftLaunchPlanBuilder {
                 val path = safeRelativePath(artifact.optString("path"))
                 if (path != null) {
                     val file = File(gameRoot, "libraries/$path")
-                    if (file.isFile) classPath += file
+                    if (file.isFile) classPath += file else missingLibraries += file.absolutePath
                 }
             }
             val natives = library.optJSONObject("natives")
@@ -71,7 +75,7 @@ object MinecraftLaunchPlanBuilder {
                 val path = nativeArtifact?.let { safeRelativePath(it.optString("path")) }
                 if (path != null) {
                     val file = File(gameRoot, "libraries/$path")
-                    if (file.isFile) nativeLibraries += file
+                    if (file.isFile) nativeLibraries += file else missingLibraries += file.absolutePath
                 }
             }
         }
@@ -86,6 +90,7 @@ object MinecraftLaunchPlanBuilder {
             "assets_index_name" to metadata.optJSONObject("assetIndex")?.optString("id").orEmpty(),
             "auth_uuid" to profile.playerUuid,
             "auth_access_token" to profile.accessToken,
+            "auth_session" to profile.accessToken,
             "user_type" to "legacy",
             "version_type" to metadata.optString("type", "release"),
             "user_properties" to "{}",
@@ -105,7 +110,9 @@ object MinecraftLaunchPlanBuilder {
         val jvmArgs = metadata.optJSONObject("arguments")?.optJSONArray("jvm")?.let {
             flattenArguments(it, substitutions + mapOf(
                 "classpath" to classPath.joinToString(File.pathSeparator) { file -> file.absolutePath },
-                "natives_directory" to File(gameRoot, "natives/$versionId").absolutePath
+                "natives_directory" to File(gameRoot, "natives/$versionId").absolutePath,
+            "classpath_separator" to File.pathSeparator,
+            "library_directory" to File(gameRoot, "libraries").absolutePath
             ), unresolved)
         } ?: emptyList()
 
@@ -120,6 +127,7 @@ object MinecraftLaunchPlanBuilder {
             jvmArguments = jvmArgs,
             assetIndexId = metadata.optJSONObject("assetIndex")?.optString("id"),
             nativeLibraries = nativeLibraries.distinct(),
+            missingLibraries = missingLibraries.distinct(),
             unresolvedPlaceholders = unresolved
         )
     }

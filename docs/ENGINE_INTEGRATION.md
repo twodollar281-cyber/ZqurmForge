@@ -15,7 +15,8 @@ Upstream Pojav/Amethyst code is a technical reference only unless specific compo
 - [x] SHA-1 validation where Mojang metadata supplies a hash.
 - [x] Persisted selected version and installed-version detection.
 - [x] Version Vault installed markers and selected-version persistence.
-- [x] Metadata-driven launch-plan builder for classpath entries, main class, Java major version, modern/legacy game arguments, JVM arguments and native archive discovery.
+- [x] Metadata-driven launch-plan builder for classpath entries, main class, Java major version, modern/legacy game arguments, JVM arguments, missing-library diagnostics and native archive discovery.
+- [x] Recursive Mojang `inheritsFrom` metadata resolution, inherited library/argument merging and base client-JAR selection for derived versions.
 - [x] Mojang OS/architecture/feature rule evaluator.
 - [x] ZqurmForge-owned `EmbeddedMinecraftRuntime` interface. The default implementation explicitly reports unavailable and never launches an external app.
 - [x] PLAY validates the selected installation and prepares a launch plan, then reports the precise missing runtime status.
@@ -23,7 +24,7 @@ Upstream Pojav/Amethyst code is a technical reference only unless specific compo
 
 ## Not yet implemented — required before Minecraft can launch
 
-- [ ] Inherited-version metadata resolution and complete modern/legacy launch metadata normalization.
+- [ ] Complete modern/legacy launch metadata normalization and compatibility tests across the supported version range.
 - [ ] Provisioning and extraction of Android-compatible Java 8/17/21 runtimes for each supported ABI.
 - [ ] ABI-correct native library set. Mojang's standard Linux native classifiers are not Android ARM64 binaries; they must not be loaded as if they were.
 - [ ] Native library relocation/patching and extraction, including JNI dependencies.

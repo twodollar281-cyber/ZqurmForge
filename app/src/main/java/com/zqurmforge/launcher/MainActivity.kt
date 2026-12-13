@@ -115,7 +115,7 @@ private fun ZqurmForgeApp() {
                                 val root = java.io.File(context.filesDir, "minecraft")
                                 val plan = MinecraftLaunchPlanBuilder.build(root, versionId, LocalLaunchProfile(localName))
                                 val check = RuntimeNotIntegrated().check(plan.javaMajorVersion)
-                                runtimeNotice = "Selected: $versionId\nJava required: ${plan.javaMajorVersion}\nClasspath entries: ${plan.classPath.size}\nNative archives: ${plan.nativeLibraries.size}\n\n${check.message}"
+                                runtimeNotice = "Selected: $versionId\nJava required: ${plan.javaMajorVersion}\nClasspath entries: ${plan.classPath.size}\nNative archives: ${plan.nativeLibraries.size}\nMissing dependencies: ${plan.missingLibraries.size}\nUnresolved arguments: ${plan.unresolvedPlaceholders.size}\n\n${check.message}"
                             }.onFailure { exception ->
                                 runtimeNotice = exception.localizedMessage ?: "Could not prepare Minecraft launch."
                             }
