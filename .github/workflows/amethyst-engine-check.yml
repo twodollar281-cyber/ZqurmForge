@@ -24,17 +24,11 @@ jobs:
           path: amethyst
           submodules: recursive
 
-      - name: Set up JDK 8 for legacy Java modules
+      - name: Set up JDK 21 (matches upstream Amethyst CI)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '8'
-
-      - name: Set up JDK 17 for Android build
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
