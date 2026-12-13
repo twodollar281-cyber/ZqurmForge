@@ -14,6 +14,8 @@ public final class NativeGameSurface {
     public static native void nativeSetSurface(android.view.Surface surface);
     public static native void nativeSurfaceChanged(int width, int height);
     public static native void nativeQueueTouch(int action, int pointerId, float x, float y, long eventTimeMs);
+    /** action: 0=release, 1=press, 2=repeat; keyCode is an Android KeyEvent code. */
+    public static native void nativeQueueKey(int action, int androidKeyCode, int unicodeCodePoint, int metaState, long eventTimeMs);
     public static native long nativeGetSurfacePointer();
     public static native int[] nativeGetSurfaceSize();
 }
