@@ -50,6 +50,9 @@ jobs:
 
       - name: Smoke test embedded OpenJDK JLI on Android x86_64
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub Linux runners lack KVM; explicitly permit emulator TCG mode.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
@@ -60,6 +63,7 @@ jobs:
           script: gradle --no-daemon :app:connectedDebugAndroidTest
 
       - name: Upload debug APK
+        if: always() && hashFiles('app/build/outputs/apk/debug/*.apk') != ''
         uses: actions/upload-artifact@v4
         with:
           name: ZqurmForge-debug-apk
