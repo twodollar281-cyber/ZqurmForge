@@ -10,7 +10,8 @@ object JliLaunchCommandBuilder {
     fun build(
         plan: MinecraftLaunchPlan,
         runtime: InstalledJavaRuntime,
-        nativeDirectory: File
+        nativeDirectory: File,
+        extraClasspath: List<File> = emptyList()
     ): List<String> {
         require(plan.missingLibraries.isEmpty()) {
             "Cannot launch: ${plan.missingLibraries.size} Minecraft libraries are missing."
@@ -33,9 +34,21 @@ object JliLaunchCommandBuilder {
         if (args.none { it.startsWith("-Dorg.lwjgl.librarypath=") }) {
             args.add("-Dorg.lwjgl.librarypath=${nativeDirectory.absolutePath}")
         }
-        if (args.none { it == "-cp" || it == "-classpath" || it == "--class-path" }) {
+
+        val completeClasspath = (plan.classPath + extraClasspath)
+            .distinctBy { it.absoluteFile.normalize().path }
+            .joinToString(File.pathSeparator) { it.absolutePath }
+        val classpathIndex = args.indexOfFirst {
+            it == "-cp" || it == "-classpath" || it == "--class-path"
+        }
+        if (classpathIndex >= 0) {
+            require(classpathIndex + 1 < args.size) { "JVM classpath option has no value." }
+            args[classpathIndex + 1] = listOf(args[classpathIndex + 1], completeClasspath)
+                .filter { it.isNotBlank() }
+                .joinToString(File.pathSeparator)
+        } else {
             args.add("-cp")
-            args.add(plan.classPath.joinToString(File.pathSeparator) { it.absolutePath })
+            args.add(completeClasspath)
         }
         args.add(plan.mainClass)
         args.addAll(plan.gameArguments)

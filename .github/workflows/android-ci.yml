@@ -37,6 +37,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Build pinned patched LWJGL Java runtime
+        run: bash scripts/build-patched-lwjgl.sh
+
       - name: Run launcher-core unit tests
         run: gradle --no-daemon :launcher-core:testDebugUnitTest
 
@@ -47,15 +50,20 @@ jobs:
 
       - name: Smoke test embedded OpenJDK JLI on Android x86_64
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub Linux runners lack KVM; explicitly permit emulator TCG mode.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-boot-timeout: 600
           disable-animations: true
           script: gradle --no-daemon :app:connectedDebugAndroidTest
 
       - name: Upload debug APK
+        if: always() && hashFiles('app/build/outputs/apk/debug/*.apk') != ''
         uses: actions/upload-artifact@v4
         with:
           name: ZqurmForge-debug-apk
